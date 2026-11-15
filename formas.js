@@ -61,7 +61,7 @@
     { id: 'folhagem', nome: 'Folhagem', desc: 'Ramo com folhinhas na borda', grupo: 'Enfeitadas' },
     { id: 'bandeirinhas', nome: 'Bandeirinhas', desc: 'Varal de festa colorido', grupo: 'Enfeitadas' },
     { id: 'confete', nome: 'Confete', desc: 'Onda baixa com confete', grupo: 'Enfeitadas' },
-    { id: 'reta', nome: 'Sem forma', desc: 'Corte reto, sem divis\u00F3ria', grupo: 'Retas' },
+    { id: 'reta', nome: 'Sem forma', desc: 'Corte reto, sem separador', grupo: 'Retas' },
   ];
   var ALTURAS = { baixa: 30, media: 46, alta: 78 };
   var ENFEITADAS = { ornamento: 1, folhagem: 1, bandeirinhas: 1, confete: 1 };

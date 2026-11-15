@@ -613,7 +613,7 @@
   .ct-sub button:hover{background:var(--surface-2);color:var(--ink);}
   .ct-sub button .n{width:20px;height:20px;border-radius:50%;background:var(--muted-bg);display:inline-grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;}
   .ct-sub button.on{background:var(--info-bg);color:var(--navy);font-weight:700;} .ct-sub button.on .n{background:var(--navy);color:#fff;}
-  /* com as etapas na lateral, as abas de dentro do módulo saem (no celular a lateral vira uma faixa: as abas voltam) */
+  /* com as etapas na lateral, as abas de dentro desta parte saem (no celular a lateral vira uma faixa: as abas voltam) */
   @media (min-width:1001px){.etapas-layout .etapas-abas{display:none;}}
   .ct-item.off .nm{opacity:.75;}
   .ct-item.off .dot{background:#B7BFCC;}
@@ -744,7 +744,7 @@
   .ajuste-fino{border:1px solid var(--line);background:var(--surface-2,#F6F8FB);border-radius:12px;padding:14px 16px;margin:0 0 6px;}
   .af-linha{margin:0 0 12px;} .af-linha > label{display:block;font-size:12.5px;font-weight:700;margin:0 0 5px;}
   .af-seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);width:fit-content;max-width:100%;}
-  .af-seg button{border:none;border-left:1px solid var(--line);background:none;padding:8px 13px;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;} .af-seg button:first-child{border-left:none;}
+  .af-seg button{border:none;border-left:1px solid var(--line);background:none;padding:8px 13px;min-height:44px;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;} .af-seg button:first-child{border-left:none;}
   .af-seg button.on{background:var(--navy);color:#fff;}
   .af-slider{display:flex;align-items:center;gap:10px;flex-wrap:wrap;} .af-slider small{font-size:11.5px;color:var(--ink-faint);white-space:nowrap;} .af-slider input[type=range]{flex:1;min-width:120px;accent-color:var(--navy);} .af-slider output{min-width:56px;text-align:right;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;}
   .rot-campo{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;}
@@ -856,7 +856,7 @@
   .mk-legenda{font-size:12px;color:var(--ink-soft);margin:12px 2px 0;padding-left:0;list-style:none;} .mk-legenda li{margin:4px 0;display:flex;gap:7px;align-items:center;}
   .mk-legenda i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.2);flex-shrink:0;}
 
-  /* ---------- Ordem dos módulos ---------- */
+  /* ---------- Ordem das partes ---------- */
   .ordem-lista{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;}
   .ordem-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line-soft);background:var(--surface);}
   .ordem-item:last-child{border-bottom:none;}
@@ -970,6 +970,28 @@
   .ed2-caixa-acoes.savebar{justify-content:flex-end;}
   .ed2-caixa-acoes.savebar .estado{margin-right:auto;}
   #subheader button.mais-abas{font-weight:600;}
+  /* Alvos de toque com pelo menos 44 px (o desenho de cada controle continua do mesmo tamanho; cresce a área que aceita o toque) */
+  .sw-avancado{min-height:44px;}
+  #subheader .in{align-items:center;} #subheader .sw-avancado{margin:0 0 0 auto;align-self:center;}
+  @media (min-width:1000px){ .ed2-layout{grid-template-columns:300px 340px minmax(0,1fr);} }
+  .ed2-linha .nm{min-height:44px;}
+  .ed2-linha .mv{width:44px;height:44px;}
+  .mini-switch input{inset:-12px -5px;width:auto;height:auto;}
+  .ed2-linha .mini-switch{margin:0 9px 0 7px;}
+  .ordem-item .mini-switch{margin:0 7px;}
+  .switch{min-height:44px;min-width:44px;}
+  .campo-checkbox{min-height:44px;align-items:center;} .campo-checkbox label{min-height:44px;display:flex;align-items:center;margin:0;cursor:pointer;}
+  .chk-alvo{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px;cursor:pointer;}
+  td:has(> input[type=checkbox]:only-child),th:has(> input[type=checkbox]:only-child){min-width:44px;height:44px;cursor:pointer;text-align:center;}
+  .md-x{width:44px;height:44px;right:9px;top:9px;}
+  .as-fechar,.as-ver{min-height:44px;}
+  .icone-btn{width:44px;height:44px;min-width:44px;flex-shrink:0;}
+  .rs-acoes .btn{min-height:44px;}
+  .ordem-item .arrasta{min-width:44px;min-height:44px;}
+  .cor-hex{min-height:44px !important;}
+  .papel .trocar{min-height:44px;}
+  button[role=tab]{min-height:44px;}
+  .rico-btn.com-nome{font-size:12.5px;font-weight:600;gap:5px;white-space:nowrap;display:inline-flex;align-items:center;}
   details.ajuste-fino-wrap > summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;}
   details.ajuste-fino-wrap > summary::-webkit-details-marker{display:none;}
   details.ajuste-fino-wrap > summary::after{content:'abrir';font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--info);margin-left:auto;}
@@ -1009,7 +1031,7 @@
     <a id="voltarPlataforma" class="hd-btn" href="/admin/" hidden>← <span class="rot-longo">Plataforma</span></a>
     <a id="verSite" class="hd-btn" href="/" target="_blank" rel="noopener" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Testar convite</a>
     <button id="copiarSite" class="hd-btn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="rot-longo">Copiar link do site</span></button>
-    <button id="btnGoogle" class="hd-btn" type="button" hidden title="Quem pode entrar neste painel com a conta Google"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="rot-longo">Acesso Google</span></button>
+    <button id="btnGoogle" class="hd-btn" type="button" hidden title="Quem pode entrar neste painel com a conta Google"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="rot-longo">Entrar com o Google</span></button>
     <button id="btnConta" class="hd-btn" type="button" hidden title="Trocar o usuário e a senha de acesso"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="rot-longo">Minha conta</span></button>
     <button id="btnTema" class="hd-btn hd-tema" type="button" aria-label="Alternar tema escuro" aria-pressed="false" title="Alternar entre tema claro e escuro (o escuro está revisado no Painel; as outras abas ainda estão em validação)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="t-claro">Tema escuro</span><span class="t-escuro">Tema claro</span></button>
     <button id="btnSair" class="hd-btn sair" type="button">Sair</button>
@@ -1054,7 +1076,7 @@
   </section>
 
   <section id="tab-templates" class="tab">
-    <div class="pag-head"><div><h2>Templates</h2><p>Os tipos de evento. Cada tipo define quais módulos o site oferece e os textos iniciais. O tipo é escolhido ao criar o evento.</p></div></div>
+    <div class="pag-head"><div><h2>Templates</h2><p>Os tipos de evento. Cada tipo define quais partes o convite pode ter e os textos iniciais. O tipo é escolhido ao criar o evento.</p></div></div>
     <div class="tp-grid" id="tp-lista"></div>
   </section>
 
@@ -1177,7 +1199,7 @@
   <!-- ===== EVENTO: SITE › EDITAR NO CONVITE (novo modo, convive com Conteúdo, Cores, Tipografia e Ordem) ===== -->
   <section id="tab-editor" class="tab">
     <div class="ed2-layout">
-      <details class="ed2-menu" id="ed2-menu" aria-label="Módulos do convite"></details>
+      <details class="ed2-menu" id="ed2-menu" aria-label="Partes do convite"></details>
       <div class="ed2-prev" id="ed2-prev"></div>
       <div class="ed2-painel" id="ed2-painel"><div id="ed2-vista" class="ed2-vista"></div><div id="ed2-chips" class="ed2-chips" hidden></div><div id="ed2-form" style="min-width:0;"><div class="carregando">Carregando...</div></div><div class="savebar" id="ed2-savebar"><span class="estado" id="ed2-estado">Tudo salvo</span><button type="button" class="action" id="ed2-salvar" disabled>Salvar alterações</button></div></div>
     </div>
@@ -1197,12 +1219,12 @@
   </section>
 
   <section id="tab-formas" class="tab">
-    <div class="pag-head"><div><h2>Formas e estilo</h2><p>O jeito padrão de todas as seções do site: a forma que separa um módulo do outro, o espaço, o tamanho dos elementos, os cantos e as sombras. Cada módulo pode escolher o seu próprio na etapa Aparência.</p></div></div>
+    <div class="pag-head"><div><h2>Formas e estilo</h2><p>O jeito padrão de todas as seções do site: a forma que separa uma parte da outra, o espaço, o tamanho dos elementos, os cantos e as sombras. Cada parte pode escolher o seu próprio na etapa Aparência.</p></div></div>
     <div id="fm-form"><div class="carregando">Carregando...</div></div>
   </section>
 
   <section id="tab-ordem" class="tab">
-    <div class="pag-head"><div><h2>Ordem e visibilidade dos módulos</h2><p>Arraste pela alça (ou use as setas) para mudar a ordem, e use o interruptor para mostrar ou esconder cada módulo. Transições e cores entre módulos se ajustam sozinhas no site.</p></div></div>
+    <div class="pag-head"><div><h2>Ordem e visibilidade das partes do convite</h2><p>Arraste pela alça (ou use as setas) para mudar a ordem, e use o interruptor para mostrar ou esconder cada parte. Transições e cores entre as partes se ajustam sozinhas no site.</p></div></div>
     <div style="max-width:720px;">
       <div class="ordem-fixo"><span class="pos">↑</span>Capa: sempre a primeira</div>
       <div class="ordem-lista" id="ordem-lista"></div>
@@ -1639,6 +1661,12 @@
       marcar();
     });
   })();
+  // Caixa de marcar sozinha numa célula de tabela (selecionar convidado): tocar em qualquer ponto da célula marca a caixa,
+  // para a área de toque ter 44 px sem aumentar o desenho da caixa.
+  document.addEventListener('click', (ev) => {
+    const c = ev.target;
+    if (c && (c.tagName === 'TD' || c.tagName === 'TH') && c.children.length === 1 && c.firstElementChild.matches('input[type=checkbox]') && !c.firstElementChild.disabled) c.firstElementChild.click();
+  });
   // Menu do topo: abre e fecha pelo botão; fecha ao escolher um item, ao clicar fora e com Esc (o foco volta ao botão)
   (function () {
     const b = document.getElementById('hdMenuBtn'), m = document.getElementById('hdAcoes'); if (!b || !m) return;
@@ -1869,7 +1897,7 @@
   const NAV_EVENTO = [
     { id: 'painel', rotulo: 'Painel', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', abas: [{ tab: 'painel', rotulo: 'Painel' }] },
     { id: 'convidados', rotulo: 'Convidados', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>', abas: [{ tab: 'respostas', rotulo: 'Respostas' }, { tab: 'importar', rotulo: 'Importar lista' }, { tab: 'mover', rotulo: 'Mover convidado' }, { tab: 'mesclar', rotulo: 'Mesclar grupos' }, { tab: 'removidos', rotulo: 'Removidos recentemente' }] },
-    { id: 'site', rotulo: 'Site', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>', abas: [{ tab: 'editor', rotulo: 'Editar no convite' }, { tab: 'conteudo', rotulo: 'Conteúdo' }, { tab: 'cores', rotulo: 'Cores', aparencia: true }, { tab: 'tipografia', rotulo: 'Tipografia', aparencia: true }, { tab: 'formas', rotulo: 'Formas e estilo', avancada: true, aparencia: true }, { tab: 'ordem', rotulo: 'Ordem dos módulos', aparencia: true }] },
+    { id: 'site', rotulo: 'Site', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>', abas: [{ tab: 'editor', rotulo: 'Editar no convite' }, { tab: 'conteudo', rotulo: 'Conteúdo' }, { tab: 'cores', rotulo: 'Cores', aparencia: true }, { tab: 'tipografia', rotulo: 'Tipografia', aparencia: true }, { tab: 'formas', rotulo: 'Formas e estilo', avancada: true, aparencia: true }, { tab: 'ordem', rotulo: 'Ordem das partes', aparencia: true }] },
     { id: 'presentes', rotulo: 'Presentes', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>', abas: [{ tab: 'presentes', rotulo: 'Presentes' }] },
     { id: 'lembrancas', rotulo: 'Lembranças', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>', abas: [{ tab: 'lembrancas', rotulo: 'Lembranças' }] },
     { id: 'recados', rotulo: 'Recados', icone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>', abas: [{ tab: 'recados', rotulo: 'Recados' }] },
@@ -1938,7 +1966,7 @@
           marcarNavEvento(abaAtual);
           if (abaAtual === 'conteudo') carregarConteudo();
         });
-        inn.appendChild(h('label', { class: 'sw-avancado', for: 'sw-avancado', title: 'Mostra etapas extras: aparência de cada módulo, formas e estilo' }, chk, h('span', { text: 'Opções avançadas' })));
+        inn.appendChild(h('label', { class: 'sw-avancado', for: 'sw-avancado', title: 'Mostra etapas extras: aparência de cada parte, formas e estilo' }, chk, h('span', { text: 'Opções avançadas' })));
       }
       sub.hidden = false;
     } else sub.hidden = true;
@@ -1997,7 +2025,7 @@
     document.getElementById('tab-visao').classList.remove('active');
     document.getElementById('tituloAdmin').textContent = eventoAtual;
     const sub = document.getElementById('hdSub');
-    sub.textContent = modoEvento ? 'Painel do anfitrião' : 'Admin master · gerindo este evento';
+    sub.textContent = modoEvento ? 'Painel do anfitrião' : 'Administrador da plataforma · gerindo este evento';
     if (!modoEvento) document.getElementById('voltarPlataforma').hidden = false;
     montarNavEvento();
     // nome e tipo reais do evento no cabeçalho
@@ -2210,7 +2238,7 @@
       lista.appendChild(h('div', { class: 'tp-card' },
         h('h4', {}, tp.nome, h('span', { class: 'chip sem-ponto', text: plural(tp.eventos, 'evento', 'eventos') })),
         h('p', { text: tp.descricao }),
-        h('div', { class: 'hint', style: 'font-weight:700;margin-bottom:6px;', text: plural(tp.modulos.length, 'módulo', 'módulos') + ' no site' }),
+        h('div', { class: 'hint', style: 'font-weight:700;margin-bottom:6px;', text: plural(tp.modulos.length, 'parte', 'partes') + ' no convite' }),
         h('div', { class: 'tp-mods' }, tp.modulos.map((m) => h('span', { class: 'tag', text: m.nome })))));
     });
   }
@@ -2448,7 +2476,7 @@
       h('div', { class: 'aviso-perigo', html: ICONES.alerta + '<span>Mudar o endereço faz <b>todos os links já enviados</b> aos convidados e o link do painel do anfitrião pararem de funcionar. Você vai precisar reenviar os convites.</span>' }),
       h('label', { class: 'check', for: 'ed-entendi' }, chkSlug, 'Entendi, quero mudar o endereço mesmo assim'));
     corpo.appendChild(aviso);
-    const avisoTipo = h('div', { class: 'aviso-info', hidden: true, html: ICONES.info + '<span>Mudar o tipo altera quais módulos o site oferece. O conteúdo já preenchido não é apagado.</span>' });
+    const avisoTipo = h('div', { class: 'aviso-info', hidden: true, html: ICONES.info + '<span>Mudar o tipo altera quais partes o convite pode ter. O conteúdo já preenchido não é apagado.</span>' });
     corpo.appendChild(campoTexto('Tipo (template)', sel));
     corpo.append(avisoTipo, erroBox);
     const validar = () => {
@@ -3019,7 +3047,7 @@
     const wa = tel ? h('a', { class: 'btn', href: linkWhatsapp(tel, mensagemPara(g, chamar)), target: '_blank', rel: 'noopener', title: 'Enviar o convite pelo WhatsApp', html: ICONES.wa + 'WhatsApp' })
       : h('button', { type: 'button', class: 'btn', disabled: true, title: 'Sem telefone cadastrado', html: ICONES.wa + 'WhatsApp' });
     const acoes = h('div', { class: 'rs-acoes' }, wa, btn('Mensagem', () => copiar(mensagemPara(g, nomeChamar(c)), 'Mensagem'), ''), btn('Editar', () => abrirEditarConvidado(c), ''), btn('Link', () => abrirLinkIndividual(c), ''), btn('Mover', () => abrirMoverConvidado(c), ''), btn('Remover', () => removerPessoas([c.id], c.nome), 'fantasma'));
-    const linha = h('div', { class: 'rs-linha' + (mostrarGrupo ? '' : ' sem-grupo') }, chk, nm);
+    const linha = h('div', { class: 'rs-linha' + (mostrarGrupo ? '' : ' sem-grupo') }, h('label', { class: 'chk-alvo' }, chk), nm);
     if (mostrarGrupo) {
       const gr = h('button', { type: 'button', class: 'gr', title: 'Mostrar só este grupo', text: g.nome });
       gr.addEventListener('click', () => { RS.grupo = g.codigo; desenharRespostas(); });
@@ -3033,7 +3061,7 @@
     const chk = h('input', { type: 'checkbox', 'aria-label': 'Selecionar todos os que aparecem na lista' });
     chk.checked = pessoas.length > 0 && pessoas.every(({ c }) => RS.sel.has(c.id));
     chk.addEventListener('change', () => { pessoas.forEach(({ c }) => { if (chk.checked) RS.sel.add(c.id); else RS.sel.delete(c.id); }); desenharRespostas(); });
-    return h('div', { class: 'rs-linha cab' + (mostrarGrupo ? '' : ' sem-grupo') }, chk, h('div', { text: 'Convidado' }), mostrarGrupo ? h('div', { text: 'Grupo' }) : null, h('div', { text: 'Resposta' }), h('div', { text: 'Convite' }), h('div'));
+    return h('div', { class: 'rs-linha cab' + (mostrarGrupo ? '' : ' sem-grupo') }, h('label', { class: 'chk-alvo' }, chk), h('div', { text: 'Convidado' }), mostrarGrupo ? h('div', { text: 'Grupo' }) : null, h('div', { text: 'Resposta' }), h('div', { text: 'Convite' }), h('div'));
   }
 
   function desenharBulkRS() {
@@ -3802,7 +3830,7 @@
   const GRUPO_CORES = { titulo: 'Cores', campos: [
     { chave: '__paletas__', label: 'Paletas prontas', tipo: 'paletas' },
     { chave: '__cores__', label: 'As 5 cores do site', tipo: 'cores', itens: [
-      { chave: 'aparencia.cor_primaria', label: 'Primária', dica: 'Mapa, rodapé, botões principais e barra fixa: a cor "de marca".' },
+      { chave: 'aparencia.cor_primaria', label: 'Primária', dica: 'Mapa, rodapé, botões principais e botão fixo de confirmar: a cor "de marca".' },
       { chave: 'aparencia.cor_secundaria', label: 'Secundária', dica: 'Textos pequenos, bordas e contornos de botões.' },
       { chave: 'aparencia.cor_destaque', label: 'Destaque', dica: 'O "brilho": pontinhos, linhas e hover dos botões.' },
       { chave: 'aparencia.cor_fundo', label: 'Fundo', dica: 'Fundo das seções claras e ponto de partida dos tons claros.' },
@@ -3956,7 +3984,7 @@
   const CORES_DA_PALETA = [['aparencia.cor_primaria', 'Primária', '#0B2545'], ['aparencia.cor_secundaria', 'Secundária', '#2F5D9A'], ['aparencia.cor_destaque', 'Destaque', '#C9A227'], ['aparencia.cor_fundo', 'Fundo', '#EAF1FB'], ['aparencia.cor_texto', 'Texto', '#14213D']];
 
   const GRUPOS_CONTEUDO = [
-    { titulo: 'Capa', ancora: 'hero', etapas: [{ id: 'midia', titulo: 'Imagem e posição do texto' }, { id: 'textos', titulo: 'Textos' }, { id: 'data', titulo: 'Data e prazo' }, { id: 'divisoria', titulo: 'Divisória' }], campos: [
+    { titulo: 'Capa', ancora: 'hero', etapas: [{ id: 'midia', titulo: 'Imagem e posição do texto' }, { id: 'textos', titulo: 'Textos' }, { id: 'data', titulo: 'Data e prazo' }, { id: 'divisoria', titulo: 'Separador entre as partes' }], campos: [
       { etapa: 'midia', chave: '__sep_imagem__', tipo: 'separador', label: '1. Imagem ou vídeo de fundo' },
       { etapa: 'midia', chave: '__midia__', tipo: 'midia_capa' },
       { etapa: 'midia', chave: '__sep_layout__', tipo: 'separador', label: '2. Posição dos textos' },
@@ -4003,7 +4031,7 @@
       { chave: 'hero.layout_std', tipo: 'escolha_visual', label: 'Posição dos textos no Save the Date', padrao: 'igual', altura: 96, colunas: 4, opcoes: [{ valor: 'igual', label: 'Igual ao convite', desc: 'Usa a posição escolhida na Capa', desenho: () => desenhoCapa('igual') }, ...OPCOES_LAYOUT] },
       { chave: 'savethedate.titulo', label: 'Título da chamada', dica: 'Aparece no lugar do texto pequeno da capa. Ex.: "Guarde a data!".' },
       { chave: 'savethedate.texto', label: 'Mensagem', tipo: 'textarea', dica: 'Aparece abaixo da data, na capa. Ex.: "Em breve enviaremos o convite oficial."' },
-      { chave: 'footer.mostrar', tipo: 'liga', label: 'Mostrar o rodapé do site', sub: 'É a mesma opção de "Rodapé e barra fixa": vale para o Save the Date e para o site normal.' },
+      { chave: 'footer.mostrar', tipo: 'liga', label: 'Mostrar o rodapé do site', sub: 'É a mesma opção de "Rodapé e botão fixo de confirmar": vale para o Save the Date e para o site normal.' },
     ]},
     { titulo: 'Contagem regressiva', toggle: 'countdown', ancora: 'secCountdown', etapas: [{ id: 'textos', titulo: 'Textos' }, { id: 'estilo', titulo: 'Estilo' }, { id: 'cores', titulo: 'Cores e fontes' }], campos: [
       { etapa: 'textos', chave: 'countdown.eyebrow', label: 'Texto pequeno' },
@@ -4134,11 +4162,11 @@
       { chave: 'recados.titulo', label: 'Título' },
       { chave: 'recados.texto', label: 'Texto de apoio', tipo: 'textarea' },
     ]},
-    { titulo: 'Rodapé e barra fixa', ancora: 'rodape', campos: [
-      { chave: 'footer.mostrar', tipo: 'liga', label: 'Mostrar o rodapé do site', sub: 'Desligado, o site termina no último módulo, sem o bloco com nomes, data e texto final. Vale também no modo Save the Date.' },
+    { titulo: 'Rodapé e botão fixo de confirmar', ancora: 'rodape', campos: [
+      { chave: 'footer.mostrar', tipo: 'liga', label: 'Mostrar o rodapé do site', sub: 'Desligado, o site termina na última parte, sem o bloco com nomes, data e texto final. Vale também no modo Save the Date.' },
       { chave: 'config.mostrar_menu', label: 'Mostrar menu de navegação (☰) no site', tipo: 'checkbox' },
       { chave: 'footer.texto', label: 'Texto do rodapé' },
-      { chave: '__sep_sticky__', tipo: 'separador', label: 'Barra fixa de confirmação (aparece ao rolar o site)' },
+      { chave: '__sep_sticky__', tipo: 'separador', label: 'Botão fixo de confirmar (aparece ao rolar o site)' },
       { chave: 'sticky.titulo', label: 'Título da barra' },
       { chave: 'sticky.subtexto_template', label: 'Texto pequeno da barra', dica: 'Use {prazo} para mostrar o prazo de confirmação.' },
       { chave: 'sticky.cta_label', label: 'Texto do botão da barra' },
@@ -4155,7 +4183,7 @@
       { chave: 'compartilhar.imagem_propria', label: 'Imagem própria (opcional)', tipo: 'foto', aspecto: 1200 / 630, dica: 'Ideal: 1200 × 630. Se você enviar, ela substitui a imagem criada automaticamente.' },
     ]},
   ];
-  // Cores próprias de cada módulo (etapa "Cores"): só aparecem os papéis que existem naquele módulo.
+  // Cores próprias de cada módulo (etapa "Cores"): só aparecem os papéis que existem naquela parte.
   const CORES_DOS_MODULOS = {
     presente_teaser: { fundo: 'Fundo da seção', 'fundo-fim': 'Fundo: cor final (faz um degradê de cima para baixo)', cartao: 'Caixa da chamada', titulo: 'Título', texto: 'Texto', destaque: 'Botão e ícone' },
     timeline: { fundo: 'Fundo da seção', 'fundo-fim': 'Fundo: cor final (faz um degradê de cima para baixo)', titulo: 'Título e texto pequeno', texto: 'Dica "arraste para o lado"', cartao: 'Cartões dos marcos', 'texto-cartao': 'Textos dos marcos', destaque: 'Bolinhas, linhas e setas' },
@@ -4184,24 +4212,24 @@
   function camposAparencia(mod, o) {
     o = o || {};
     const e = 'aparencia', c = [];
-    c.push({ etapa: e, chave: '__nota_apar_' + mod + '__', tipo: 'nota', label: 'Tudo aqui é opcional. Em "Igual ao site", o módulo segue o que você definiu em Site › Formas e estilo.' });
+    c.push({ etapa: e, chave: '__nota_apar_' + mod + '__', tipo: 'nota', label: 'Tudo aqui é opcional. Em "Igual ao site", a parte segue o que você definiu em Site › Formas e estilo.' });
     c.push({ etapa: e, chave: '__sep_ap_tam_' + mod + '__', tipo: 'separador', label: 'Tamanho' });
-    if (!o.semEspaco) c.push({ etapa: e, chave: mod + '.espaco', tipo: 'select', label: 'Espaço em volta do módulo', opcoes: OPC_ESPACO });
+    if (!o.semEspaco) c.push({ etapa: e, chave: mod + '.espaco', tipo: 'select', label: 'Espaço em volta desta parte', opcoes: OPC_ESPACO });
     c.push({ etapa: e, chave: mod + '.escala', tipo: 'select', label: 'Tamanho dos textos e elementos', opcoes: OPC_ESCALA });
-    c.push({ etapa: e, chave: mod + '.espaco_elementos', tipo: 'select', label: 'Espaço entre os elementos do módulo', opcoes: OPC_ESPACO_EL });
+    c.push({ etapa: e, chave: mod + '.espaco_elementos', tipo: 'select', label: 'Espaço entre os elementos desta parte', opcoes: OPC_ESPACO_EL });
     c.push({ etapa: e, chave: '__sep_ap_est_' + mod + '__', tipo: 'separador', label: 'Estilo' });
     c.push({ etapa: e, chave: mod + '.cantos', tipo: 'select', label: 'Cantos dos cartões e botões', opcoes: OPC_CANTOS });
     if (!o.semSombra) c.push({ etapa: e, chave: mod + '.sombra', tipo: 'select', label: 'Sombra dos cartões', opcoes: OPC_SOMBRA });
     if (!o.semImagem) {
       c.push({ etapa: e, chave: '__sep_ap_img_' + mod + '__', tipo: 'separador', label: 'Imagem de fundo (opcional)' });
-      c.push({ etapa: e, chave: mod + '.imagem_fundo', tipo: 'foto', label: 'Imagem de fundo', aspecto: 1, dica: 'Ela aparece por trás do conteúdo, coberta por um véu da cor do módulo para o texto continuar legível.' });
+      c.push({ etapa: e, chave: mod + '.imagem_fundo', tipo: 'foto', label: 'Imagem de fundo', aspecto: 1, dica: 'Ela aparece por trás do conteúdo, coberta por um véu da cor da parte para o texto continuar legível.' });
       c.push({ etapa: e, chave: mod + '.fundo_veu', tipo: 'select', label: 'Força do véu sobre a imagem', padrao: 'medio', opcoes: OPC_VEU });
     }
     // a divisória tem etapa própria (visível também no modo simples) e é SEMPRE a da base do módulo: separa este módulo do próximo
     // (o último módulo separa do rodapé)
     const d = 'divisoria';
-    c.push({ etapa: d, chave: '__nota_div_' + mod + '__', tipo: 'nota', label: 'A divisória fica sempre na parte de baixo do módulo: é a forma que separa este módulo do próximo (o último módulo se separa do rodapé). Em "Igual ao site", segue Site › Formas e estilo.' });
-    c.push({ etapa: d, chave: mod + '.divisoria_base_forma', tipo: 'escolha_visual', label: 'Forma da divisória na base deste módulo', padrao: 'padrao', altura: 46, colunas: 4, opcoes: opcoesForma(true) });
+    c.push({ etapa: d, chave: '__nota_div_' + mod + '__', tipo: 'nota', label: 'O separador fica sempre embaixo: é a forma que separa esta parte da próxima (a última parte se separa do rodapé). Em "Igual ao site", segue Site › Formas e estilo.' });
+    c.push({ etapa: d, chave: mod + '.divisoria_base_forma', tipo: 'escolha_visual', label: 'Forma do separador na base desta parte', padrao: 'padrao', altura: 46, colunas: 4, opcoes: opcoesForma(true) });
     c.push({ etapa: d, chave: mod + '.divisoria_base_altura', tipo: 'select', label: 'Altura da forma', opcoes: OPC_ALTURA });
     c.push({ etapa: d, chave: mod + '.divisoria_base_espelhar', tipo: 'checkbox', label: 'Espelhar a forma (inverte o lado)' });
     return c;
@@ -4213,7 +4241,7 @@
     const mod = g.toggle || 'rsvp';
     if (!g.etapas) g.etapas = [{ id: 'conteudo', titulo: 'Conteúdo' }];
     g.etapas.push({ id: 'cores', titulo: 'Cores' });
-    g.campos.push({ etapa: 'cores', chave: '__nota_cores_' + mod + '__', tipo: 'nota', label: 'Tudo aqui é opcional. Em "Padrão do site", este módulo usa as cores da paleta do site. As bolinhas são as cores da paleta escolhida.' });
+    g.campos.push({ etapa: 'cores', chave: '__nota_cores_' + mod + '__', tipo: 'nota', label: 'Tudo aqui é opcional. Em "Padrão do site", esta parte usa as cores da paleta do site. As bolinhas são as cores da paleta escolhida.' });
     Object.keys(papeis).forEach((p) => g.campos.push({ etapa: 'cores', chave: mod + '.cor_' + p.replace('-', '_'), tipo: 'cor_livre', label: papeis[p], dica: p === 'fundo' ? 'Se o fundo ficar claro ou escuro demais para o texto atual, os títulos e textos se ajustam sozinhos (você pode escolher as cores deles logo abaixo).' : undefined }));
     if (!g.campos.some((c) => c.tipo === 'previa_modulo')) g.campos.push({ etapa: 'previa', chave: '__previa_modulo__', tipo: 'previa_modulo' });
   });
@@ -4221,7 +4249,7 @@
   GRUPOS_CONTEUDO.forEach((g) => {
     const mod = g.toggle || (g.ancora === 'rsvp' ? 'rsvp' : null);
     if (!mod || !g.etapas) return;
-    g.etapas.push({ id: 'divisoria', titulo: 'Divisória' });
+    g.etapas.push({ id: 'divisoria', titulo: 'Separador entre as partes' });
     g.etapas.push({ id: 'aparencia', titulo: 'Aparência', avancada: true });
     const opc = mod === 'presente_teaser' ? { semEspaco: true } : mod === 'countdown' ? { semSombra: true, semImagem: true } : {};
     camposAparencia(mod, opc).forEach((c) => g.campos.push(c));
@@ -4229,8 +4257,8 @@
   // capa: divisória da base (a capa não tem módulo de cima, então a forma que a separa do primeiro módulo é definida aqui)
   GRUPOS_CONTEUDO.forEach((g) => {
     if (g.titulo !== 'Capa') return;
-    g.campos.push({ etapa: 'divisoria', chave: '__nota_div_hero__', tipo: 'nota', label: 'A divisória fica sempre na parte de baixo: aqui é a forma que separa a capa do primeiro módulo. Sem divisória, a capa termina como sempre terminou.' });
-    g.campos.push({ etapa: 'divisoria', chave: 'hero.divisoria_base_forma', tipo: 'escolha_visual', label: 'Forma da divisória na base da capa', padrao: 'padrao', altura: 46, colunas: 4, opcoes: [{ valor: 'padrao', label: 'Sem divisória', desc: 'Como é hoje', desenho: () => '<svg viewBox="0 0 100 46"><rect width="100" height="46" rx="6" fill="#F0F2F5" stroke="#B9C3D3" stroke-dasharray="4 3"/><text x="50" y="27" text-anchor="middle" font-size="9" fill="#586377">sem forma</text></svg>' }].concat(opcoesForma(false)) });
+    g.campos.push({ etapa: 'divisoria', chave: '__nota_div_hero__', tipo: 'nota', label: 'O separador fica sempre embaixo: aqui é a forma que separa a capa da primeira parte. Sem separador, a capa termina como sempre terminou.' });
+    g.campos.push({ etapa: 'divisoria', chave: 'hero.divisoria_base_forma', tipo: 'escolha_visual', label: 'Forma do separador na base da capa', padrao: 'padrao', altura: 46, colunas: 4, opcoes: [{ valor: 'padrao', label: 'Sem separador', desc: 'Como é hoje', desenho: () => '<svg viewBox="0 0 100 46"><rect width="100" height="46" rx="6" fill="#F0F2F5" stroke="#B9C3D3" stroke-dasharray="4 3"/><text x="50" y="27" text-anchor="middle" font-size="9" fill="#586377">sem forma</text></svg>' }].concat(opcoesForma(false)) });
     g.campos.push({ etapa: 'divisoria', chave: 'hero.divisoria_base_altura', tipo: 'select', label: 'Altura da forma', opcoes: OPC_ALTURA });
     g.campos.push({ etapa: 'divisoria', chave: 'hero.divisoria_base_espelhar', tipo: 'checkbox', label: 'Espelhar a forma (inverte o lado)' });
   });
@@ -4238,7 +4266,7 @@
   // rodapé: a forma entre o último módulo e o rodapé é a divisória da base do último módulo
   GRUPOS_CONTEUDO.forEach((g) => {
     if (g.ancora !== 'rodape') return;
-    g.campos.push({ chave: '__nota_rodape_div__', tipo: 'nota', label: 'A forma que separa o último módulo do rodapé é a divisória da base desse módulo (etapa "Divisória" dele).', avancada: true });
+    g.campos.push({ chave: '__nota_rodape_div__', tipo: 'nota', label: 'A forma que separa a última parte do rodapé é o separador da base dessa parte (etapa "Separador entre as partes" dela).', avancada: true });
   });
 
 
@@ -4316,7 +4344,7 @@
     ctItens = []; ctSubs = [];
     let ultimaCategoria = '';
     GRUPOS_ATIVOS.forEach((grupo, i) => {
-      const categoria = (grupo.titulo === 'Capa' || grupo.especial) ? 'Início' : /Rodap|Compartilh/i.test(grupo.titulo) ? 'Outros' : 'Módulos do site';
+      const categoria = (grupo.titulo === 'Capa' || grupo.especial) ? 'Início' : /Rodap|Compartilh/i.test(grupo.titulo) ? 'Outros' : 'Partes do convite';
       if (categoria !== ultimaCategoria) { subnav.appendChild(h('div', { class: 'ct-tit', text: categoria })); ultimaCategoria = categoria; }
       const b = h('button', { type: 'button', class: 'ct-item' + (grupo.especial ? ' std' : '') }, h('span', { text: iconeDoGrupo(grupo), 'aria-hidden': 'true' }), h('span', { class: 'nm', text: grupo.titulo }));
       if (grupo.toggle) b.appendChild(h('span', { class: 'dot' }));
@@ -4385,7 +4413,7 @@
     if (!b || !g.toggle) return;
     const ligado = moduloLigado(g);
     b.classList.toggle('off', !ligado);
-    b.title = ligado ? 'Módulo aparece no site' : (g.toggle === 'presente_teaser' && chamadaDependeDeSecaoOff(ctDados) && ctDados['secao.presente_teaser.ativa'] !== '0' ? 'Escondida: leva à seção de presentes, que está desligada' : 'Módulo escondido (não aparece no site)');
+    b.title = ligado ? 'Esta parte aparece no site' : (g.toggle === 'presente_teaser' && chamadaDependeDeSecaoOff(ctDados) && ctDados['secao.presente_teaser.ativa'] !== '0' ? 'Escondida: leva à seção de presentes, que está desligada' : 'Esta parte está escondida (não aparece no site)');
   }
 
   function isoParaDataHora(iso) {
@@ -4929,7 +4957,7 @@
       // imagem
       painelImg.append(
         campoFotoUI(hFoto.value, 3 / 4, (url) => { hFoto.value = url; emitir(hFoto); }),
-        h('div', { class: 'dica-campo', text: 'Tamanho ideal: 1200×1600 px, na vertical. O site é visto no celular, então prefira fotos em pé. Se a imagem já tem nomes e data, desligue os textos abaixo.' }));
+        h('div', { class: 'dica-campo', text: 'O site é visto no celular, então prefira uma foto em pé (na vertical) e de boa qualidade. Se a imagem já tem nomes e data, desligue os textos abaixo.' }));
 
       // vídeo
       const avisos = h('div');
@@ -4951,7 +4979,7 @@
           const thumb = h('div', { class: 'thumb-bloco' },
             temThumb ? h('img', { src: hPoster.value, alt: 'Imagem de capa do vídeo' }) : h('div', { class: 'sem-foto', text: 'sem imagem' }),
             h('div', { class: 'video-info' },
-              h('div', { style: 'font-weight:700;color:var(--ink);margin-bottom:4px;', text: 'Imagem de capa do vídeo (thumb)' }),
+              h('div', { style: 'font-weight:700;color:var(--ink);margin-bottom:4px;', text: 'Imagem de capa do vídeo' }),
               h('div', { text: 'É a imagem parada que aparece enquanto o vídeo carrega, quando ele não puder tocar e como fundo desfocado em telas grandes. Sem ela, o site mostra a cor primária até o vídeo abrir.' }),
               h('div', { class: 'acoes', style: 'margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;' },
                 btn('Enviar uma imagem', () => arquivoThumb.click(), 'sm', 'subir'),
@@ -4967,7 +4995,7 @@
               h('li', { text: 'Ideal na vertical (9:16), como 1080×1920. Em telas grandes ele aparece no meio, com fundo desfocado.' }),
               h('li', { text: 'Até ' + LIMITE_VIDEO_MB + ' MB; o ideal é menos de 12 MB e de 5 a 15 segundos, para abrir rápido no celular.' }),
               h('li', { text: 'O vídeo toca sem som e em repetição. O convidado pode pausar ou ativar o som.' }),
-              h('li', { text: 'Depois do envio você define a imagem de capa (thumb): a imagem parada que aparece antes de o vídeo carregar.' }))));
+              h('li', { text: 'Depois do envio você define a imagem de capa: a imagem parada que aparece antes de o vídeo carregar.' }))));
         }
         painelVid.appendChild(avisos);
       };
@@ -5013,11 +5041,11 @@
       fs.append(abas, painelImg, painelVid, arquivo, arquivoThumb);
 
       // ajustes comuns
-      const selAjuste = h('select', { 'data-chave': 'hero.enquadramento' });
+      const selAjuste = h('select', { 'data-chave': 'hero.enquadramento', id: 'sel-enq' }); // o rótulo "Como a foto se encaixa" aponta para este id
       [['preencher', 'Preencher a tela (corta o que passar das bordas)'], ['inteira', 'Mostrar inteira (com fundo desfocado ao redor)']].forEach(([v, r]) => { const o = new Option(r, v); if ((ctDados['hero.enquadramento'] || 'preencher') === v) o.selected = true; selAjuste.appendChild(o); });
       const chkVeu = h('input', { type: 'checkbox', 'data-chave': 'hero.veu', id: 'liga-hero-veu' }); chkVeu.checked = ctDados['hero.veu'] !== '0';
       fs.append(
-        h('label', { for: 'sel-enq', style: 'margin-top:16px;', text: 'Enquadramento' }), selAjuste,
+        h('label', { for: 'sel-enq', style: 'margin-top:16px;', text: 'Como a foto se encaixa' }), selAjuste,
         h('div', { class: 'dica-campo', text: 'Vídeo ou foto na vertical combinam com "Preencher". Vídeo na horizontal fica melhor em "Mostrar inteira".' }),
         h('div', { class: 'campo-liga', style: 'margin-top:8px;' },
           h('label', { class: 'rot', for: 'liga-hero-veu' }, 'Escurecer a mídia para dar leitura ao texto', h('span', { class: 'sub', text: 'Desligue se a sua imagem ou vídeo já tem bom contraste ou já traz o texto.' })),
@@ -5232,7 +5260,7 @@
           controles.appendChild(h('div', { class: 'af-linha' }, h('label', { text: rotulo }), h('div', { class: 'af-slider' }, h('small', { text: dicaMin }), r, h('small', { text: dicaMax }), v, zerar)));
         };
         segmento('Alinhamento', 'al', [['padrao', atual === 'todos' ? 'Do modelo' : 'Igual aos outros'], ['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']]);
-        deslizante('Subir ou descer', 'dy', -200, 200, 5, (x) => (Number(x) > 0 ? '+' : '') + Number(x) + ' px', '↑ Mais alto', 'Mais baixo ↓');
+        deslizante('Subir ou descer', 'dy', -200, 200, 5, (x) => (Number(x) === 0 ? 'no lugar' : Math.abs(Number(x)) + (Number(x) < 0 ? ' para cima' : ' para baixo')), '↑ Mais alto', 'Mais baixo ↓');
         deslizante('Tamanho', 'esc', 50, 200, 5, (x) => Number(x) + '%', 'Menor', 'Maior');
         if (!el.semCor) segmento('Cor', 'cor', atual === 'todos' ? [['claro', 'Clara (fundos escuros)'], ['escuro', 'Escura (fundos claros)']] : [['padrao', 'Igual aos outros'], ['claro', 'Clara'], ['escuro', 'Escura'], ['destaque', 'Cor de destaque']]);
         controles.appendChild(h('div', { style: 'margin-top:6px;' }, btn('Restaurar ' + (atual === 'todos' ? 'os ajustes gerais' : 'este elemento'), () => { propsDe(atual).forEach((prop) => { oc(prop).value = padraoDe(atual, prop); emitir(oc(prop)); }); desenharControles(); pintarChips(); avisarPersonalizado(); }, 'sm fantasma')));
@@ -5549,7 +5577,7 @@
         sec.append(filtros, grade);
         desenhar();
       };
-      montarLista('titulo', 'Fonte dos títulos', 'Nomes, títulos de módulos e números da contagem. Manuscritas ficam lindas, mas use com títulos curtos.', '🔠 Fonte dos títulos');
+      montarLista('titulo', 'Fonte dos títulos', 'Nomes, títulos das partes e números da contagem. Manuscritas ficam lindas, mas use com títulos curtos.', '🔠 Fonte dos títulos');
       montarLista('texto', 'Fonte do texto', 'Parágrafos, formulário de confirmação e informações práticas. Priorize leitura fácil no celular.', '📄 Fonte do texto');
       mostrar(0);
       atualizarResumo();
@@ -5743,7 +5771,7 @@
     const avisa = () => hidden.dispatchEvent(new Event('input', { bubbles: true }));
     const gravar = (v) => { if (v !== hidden.value) { hidden.value = v; avisa(); } };
     // texto branco (ou quase) em fundo branco parece "campo vazio": o editor escurece o fundo para mostrar o texto
-    const avisoFundo = h('div', { class: 'rico-aviso-fundo', hidden: true, text: 'O fundo do editor ficou escuro só para você enxergar o texto claro. No site, o fundo é o do módulo.' });
+    const avisoFundo = h('div', { class: 'rico-aviso-fundo', hidden: true, text: 'O fundo do editor ficou escuro só para você enxergar o texto claro. No site, o fundo é o da parte.' });
     const marcarFundo = () => {
       let claro = 0, escuro = 0;
       area.querySelectorAll('*').forEach((el) => {
@@ -5824,9 +5852,10 @@
       botao('<b>N</b>', 'Negrito (Ctrl+B)', () => comando('bold')), botao('<i>I</i>', 'Itálico (Ctrl+I)', () => comando('italic')),
       botao('<u>S</u>', 'Sublinhado (Ctrl+U)', () => comando('underline')), botao('<s>T</s>', 'Tachado', () => comando('strikeThrough')),
       listaTamanho, cor, dial,
-      botao('🔗', 'Colocar link no trecho selecionado', () => { guardarSel(); const url = window.prompt('Endereço do link (comece com https://):', 'https://'); if (url && /^(https?:|mailto:|tel:)/i.test(url.trim())) comando('createLink', url.trim()); }),
-      botao('🔗✕', 'Tirar o link', () => comando('unlink')),
-      botao('⌫', 'Limpar a formatação do trecho', () => { comando('removeFormat'); comando('unlink'); }), bHtml);
+      botao('<span aria-hidden="true">🔗</span> Link', 'Colocar link no trecho selecionado', () => { guardarSel(); const url = window.prompt('Endereço do link (comece com https://):', 'https://'); if (url && /^(https?:|mailto:|tel:)/i.test(url.trim())) comando('createLink', url.trim()); }, 'com-nome'),
+      botao('Tirar link', 'Tirar o link do trecho selecionado', () => comando('unlink'), 'com-nome'),
+      botao('Limpar formatação', 'Limpar a formatação do trecho selecionado', () => { comando('removeFormat'); comando('unlink'); }, 'com-nome'),
+      AVANCADO ? bHtml : null); // editar o código do texto (</>) é só para quem ligou as opções avançadas
     const wrap = h('div', { class: 'rico' }, barra, area, fonte, avisoFundo);
     setTimeout(marcarFundo, 0);
     return { wrap, hidden };
@@ -5843,7 +5872,7 @@
   let rerenderAtual = () => {};
   let grupoEmEdicao = { grupo: null, form: null };
 
-  // Prévia de um módulo: o próprio site aberto num "celular", já rolado até o módulo, com o que está sendo editado
+  // Prévia de um módulo: o próprio site aberto num "celular", já rolado até a parte, com o que está sendo editado
   // (inclusive o que ainda não foi salvo). Nada é gravado: o site recebe o conteúdo por mensagem, só neste painel.
   const previaExtra = {};     // valores da caixa de edição de um parâmetro (Site › Editar no convite): valem na prévia antes de salvar
   const rolagemPrevias = {}; // onde cada prévia estava rolada: sobrevive a recarregamentos e a redesenhos do formulário
@@ -5876,7 +5905,7 @@
       const chk = form.querySelector('[data-chave="secao.' + grupo.toggle + '.ativa"]');
       const off = chk ? !chk.checked : false;
       aviso.hidden = !off;
-      aviso.textContent = off ? 'Este módulo está desligado: não aparece no site. A prévia mostra como ficaria ligado.' : '';
+      aviso.textContent = off ? 'Esta parte está desligada: não aparece no site. A prévia mostra como ficaria ligado.' : '';
     };
     const carregar = () => {
       if (!el_.isConnected && frameAtual) { montado = false; return; }
@@ -5963,7 +5992,7 @@
     document.getElementById('ct-barra-mod').textContent = iconeDoGrupo(g) + ' ' + g.titulo;
     const et = g.etapas && g.etapas.find((e) => e.id === etapaAtiva[g.titulo]);
     const n = g.etapas ? g.etapas.findIndex((e) => e.id === (et && et.id)) + 1 : 0;
-    document.getElementById('ct-barra-etapa').textContent = et ? 'Etapa ' + n + ' de ' + g.etapas.length + ': ' + et.titulo : 'Toque para trocar de módulo';
+    document.getElementById('ct-barra-etapa').textContent = et ? 'Etapa ' + n + ' de ' + g.etapas.length + ': ' + et.titulo : 'Toque para trocar de parte';
   }
   const abrirModulos = (v) => document.body.classList.toggle('modulos-abertos', v);
   document.getElementById('ct-trocar').addEventListener('click', () => abrirModulos(true));
@@ -6062,7 +6091,7 @@
     form.addEventListener('input', pintar);
 
     const lista = on
-      ? ['O site mostra só a capa, com a mensagem abaixo.', 'Confirmação de presença, presentes, recados e demais módulos ficam escondidos.', 'Quem abrir um convite já enviado vê apenas a capa até você desligar.']
+      ? ['O site mostra só a capa, com a mensagem abaixo.', 'Confirmação de presença, presentes, recados e demais partes ficam escondidas.', 'Quem abrir um convite já enviado vê apenas a capa até você desligar.']
       : ['Ideal para avisar a data antes de o convite oficial estar pronto.', 'O site passa a mostrar só a capa, com título e mensagem.', 'A confirmação de presença fica escondida até você desligar.'];
     // Chave de ligar e desligar: entra no formulário como os outros campos e só vale depois de "Salvar alterações".
     // Antes disso, um aviso diz o que vai mudar no site (ligado, ele esconde a confirmação de presença).
@@ -6151,7 +6180,7 @@
       const chk = h('input', { type: 'checkbox', 'data-chave': chaveAtiva, id: 'ct-toggle' });
       chk.checked = ctDados[chaveAtiva] !== '0';
       const txt = h('span');
-      avisoOff = h('div', { class: 'modulo-off-aviso', text: 'Este módulo está escondido: nada daqui aparece no site até você ligá-lo e salvar.' });
+      avisoOff = h('div', { class: 'modulo-off-aviso', text: 'Esta parte está escondida: nada daqui aparece no site até você ligá-la e salvar.' });
       const rotular = () => { txt.textContent = chk.checked ? 'Aparece no site' : 'Escondido do site'; avisoOff.hidden = chk.checked; };
       rotular();
       chk.addEventListener('change', () => { rotular(); if (opcoes.aoAlternar) opcoes.aoAlternar(chk.checked); });
@@ -6160,11 +6189,11 @@
     if (!opcoes.semCabecalho && grupo.ancora && eventoAtual) {
       const ancoraPublica = window.ANCORAS_MODULOS.de(grupo.ancora);
       dir.appendChild(h('a', { class: 'btn sm', href: urlSite() + qsRascunho('?') + '#' + ancoraPublica, target: '_blank', rel: 'noopener', html: ICONES.abrir + 'Ver no site' }));
-      const copiarLink = btn('Copiar link do módulo', () => {
+      const copiarLink = btn('Copiar link desta parte', () => {
         navigator.clipboard.writeText(urlSite() + '#' + ancoraPublica);
         toast('Link copiado: ' + urlSite() + '#' + ancoraPublica);
       }, 'sm', 'link');
-      copiarLink.title = 'Link direto para este módulo: ' + urlSite() + '#' + ancoraPublica;
+      copiarLink.title = 'Link direto para esta parte: ' + urlSite() + '#' + ancoraPublica;
       dir.appendChild(copiarLink);
     }
     if (dir.children.length) head.appendChild(dir);
@@ -6318,13 +6347,13 @@
   const paraPadraoGeral = (lista) => lista.map((o) => (o.valor === 'padrao' ? { valor: 'padrao', label: 'Como é hoje' } : o));
   const GRUPO_FORMAS = { titulo: 'Formas e estilo', campos: [
     { chave: '__sep_fm_forma__', tipo: 'separador', label: 'Forma que separa uma seção da outra' },
-    { chave: 'layout.divisoria_forma', tipo: 'escolha_visual', label: 'Forma padrão', padrao: 'onda', altura: 46, colunas: 4, opcoes: opcoesForma(false), dica: 'Vale para todas as seções e para o rodapé. Cada módulo pode escolher outra na sua etapa Aparência.' },
+    { chave: 'layout.divisoria_forma', tipo: 'escolha_visual', label: 'Forma padrão', padrao: 'onda', altura: 46, colunas: 4, opcoes: opcoesForma(false), dica: 'Vale para todas as seções e para o rodapé. Cada parte pode escolher outra na sua etapa Aparência.' },
     { chave: 'layout.divisoria_altura', tipo: 'select', label: 'Altura da forma', padrao: 'media', opcoes: OPC_ALTURA.filter((o) => o.valor !== 'padrao') },
     { chave: 'layout.divisoria_alternar', tipo: 'liga', label: 'Alternar o lado da forma de uma seção para a outra', sub: 'Deixa o conjunto mais vivo: formas inclinadas ou onduladas vão e voltam.' },
-    { chave: '__sep_fm_estilo__', tipo: 'separador', label: 'Estilo geral dos módulos' },
-    { chave: 'layout.espaco', tipo: 'select', label: 'Espaço em volta dos módulos', opcoes: paraPadraoGeral(OPC_ESPACO) },
+    { chave: '__sep_fm_estilo__', tipo: 'separador', label: 'Estilo geral das partes' },
+    { chave: 'layout.espaco', tipo: 'select', label: 'Espaço em volta das partes', opcoes: paraPadraoGeral(OPC_ESPACO) },
     { chave: 'layout.escala', tipo: 'select', label: 'Tamanho dos textos e elementos', opcoes: paraPadraoGeral(OPC_ESCALA) },
-    { chave: 'layout.espaco_elementos', tipo: 'select', label: 'Espaço entre os elementos de cada módulo', opcoes: paraPadraoGeral(OPC_ESPACO_EL) },
+    { chave: 'layout.espaco_elementos', tipo: 'select', label: 'Espaço entre os elementos de cada parte', opcoes: paraPadraoGeral(OPC_ESPACO_EL) },
     { chave: 'layout.cantos', tipo: 'select', label: 'Cantos dos cartões e botões', opcoes: paraPadraoGeral(OPC_CANTOS) },
     { chave: 'layout.sombra', tipo: 'select', label: 'Sombra dos cartões', opcoes: paraPadraoGeral(OPC_SOMBRA) },
   ]};
@@ -6378,7 +6407,7 @@
     const chk = h('input', { type: 'checkbox', id: 'ap-leg' }); chk.checked = true;
     const legAtiva = h('label', { class: 'switch', for: 'ap-leg', style: 'margin:0 0 10px;' }, chk, h('span', { class: 'trilho' }), modo === 'cores' ? 'Mostrar o papel de cada cor' : 'Mostrar onde cada fonte é usada');
     const titulo = h('div', { style: 'font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;' }, modo === 'cores' ? 'Prévia das cores' : 'Prévia da tipografia',
-      h('a', { href: urlSiteVer(), target: '_blank', rel: 'noopener', style: 'font-size:12.5px;', text: 'Abrir site ↗' }));
+      h('a', { href: urlSiteVer(), target: '_blank', rel: 'noopener', style: 'font-size:12.5px;min-height:44px;display:inline-flex;align-items:center;', text: 'Abrir site ↗' }));
     const mk = h('div', { class: 'mk modo-' + modo });
     const nomes = (ehAniv ? 'Helena' : 'Ana &amp; Beto') + '<span class="rt fnt in">Título</span>';
     mk.innerHTML =
@@ -6608,7 +6637,7 @@
     det.appendChild(h('div', { class: 'ed2-tit', text: 'Site todo' }));
     const bv = h('div', { class: 'ed2-linha' }, h('button', { type: 'button', class: 'nm', 'aria-current': String(ed2Sel.tipo === 'visual'), onclick: () => ed2Abrir({ tipo: 'visual' }) }, h('span', { text: '🎨', 'aria-hidden': 'true' }), h('span', { text: 'Visual do convite' })));
     det.appendChild(bv);
-    det.appendChild(h('div', { class: 'ed2-tit', text: 'Módulos (ligar, desligar e ordenar)' }));
+    det.appendChild(h('div', { class: 'ed2-tit', text: 'Partes do convite (ligar, desligar e ordenar)' }));
     const linha = (g, ordenavel) => {
       const i = ED2_GRUPOS.indexOf(g), chave = ed2Chave(g);
       const ligado = !g.toggle || moduloLigado(g);
@@ -6701,7 +6730,7 @@
       cor_fundo: { ic: '🟦', rot: 'Cor do fundo', ch: [k('cor_fundo'), k('cor_fundo_fim')] },
       escala: { ic: '🔠', rot: 'Tamanho dos textos', ch: [k('escala')] },
       espaco_el: { ic: '↔️', rot: 'Espaço entre os elementos', ch: [k('espaco_elementos')] },
-      espaco: { ic: '↕️', rot: 'Espaço em volta do módulo', ch: [k('espaco')] },
+      espaco: { ic: '↕️', rot: 'Espaço em volta desta parte', ch: [k('espaco')] },
       cantos: { ic: '⬜', rot: 'Cantos', ch: [k('cantos')] },
       sombra: { ic: '🌫️', rot: 'Sombra', ch: [k('sombra')] },
       imagem: { ic: '🖼️', rot: 'Imagem de fundo', ch: [k('imagem_fundo'), k('fundo_veu')] },
@@ -6718,37 +6747,37 @@
   const ED2_BARRAS = (ys, w) => ys.map((y, i) => '<rect x="' + (50 - (w[i] || 30) / 2) + '" y="' + y + '" width="' + (w[i] || 30) + '" height="5" rx="2.5" fill="' + (i === 0 ? '#2F5D9A' : '#8A94A6') + '"/>').join('');
   const ED2_FORMA_ALTURA = (d) => ED2_SVG(ED2_FUNDO + '<path d="M1 1H99V' + (18) + 'Q50 ' + (18 + d * 2) + ' 1 18Z" fill="#2F5D9A"/>');
   const ED2_VIS = {
-    espaco: { padrao: 'padrao', dica: 'Quanto de espaço vazio fica acima e abaixo do conteúdo do módulo.', opcoes: [
+    espaco: { padrao: 'padrao', dica: 'Quanto de espaço vazio fica acima e abaixo do conteúdo desta parte.', opcoes: [
       { valor: 'padrao', label: 'Igual ao site', desc: 'Usa o espaço padrão do convite.', desenho: ED2_IGUAL },
-      { valor: 'compacto', label: 'Compacto', desc: 'Menos espaço em cima e embaixo: o módulo fica mais baixo.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="14" y="8" width="72" height="42" rx="4" fill="#fff" stroke="#2F5D9A"/>' + ED2_BARRAS([16, 26, 36], [40, 56, 48])) },
-      { valor: 'amplo', label: 'Amplo', desc: 'Mais espaço em cima e embaixo: o módulo fica mais alto e arejado.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="30" y="20" width="40" height="18" rx="4" fill="#fff" stroke="#2F5D9A"/>' + ED2_BARRAS([25, 31], [22, 28])) },
+      { valor: 'compacto', label: 'Compacto', desc: 'Menos espaço em cima e embaixo: a parte fica mais baixa.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="14" y="8" width="72" height="42" rx="4" fill="#fff" stroke="#2F5D9A"/>' + ED2_BARRAS([16, 26, 36], [40, 56, 48])) },
+      { valor: 'amplo', label: 'Amplo', desc: 'Mais espaço em cima e embaixo: a parte fica mais alta e arejada.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="30" y="20" width="40" height="18" rx="4" fill="#fff" stroke="#2F5D9A"/>' + ED2_BARRAS([25, 31], [22, 28])) },
     ] },
-    espaco_elementos: { padrao: 'padrao', dica: 'A distância entre um elemento e o seguinte dentro do módulo (título, texto, cartões, botões).', opcoes: [
+    espaco_elementos: { padrao: 'padrao', dica: 'A distância entre um elemento e o seguinte dentro desta parte (título, texto, cartões, botões).', opcoes: [
       { valor: 'padrao', label: 'Igual ao site', desc: 'Usa a distância padrão entre os elementos.', desenho: ED2_IGUAL },
       { valor: 'medio', label: 'Um pouco mais', desc: 'Afasta um pouco cada elemento do seguinte.', desenho: () => ED2_SVG(ED2_FUNDO + ED2_BARRAS([10, 22, 34, 46], [44, 60, 52, 36])) },
-      { valor: 'amplo', label: 'Bem mais', desc: 'Os elementos ficam bem separados: o módulo cresce para baixo.', desenho: () => ED2_SVG(ED2_FUNDO + ED2_BARRAS([8, 22, 36, 50], [44, 60, 52, 36])) },
+      { valor: 'amplo', label: 'Bem mais', desc: 'Os elementos ficam bem separados: a parte cresce para baixo.', desenho: () => ED2_SVG(ED2_FUNDO + ED2_BARRAS([8, 22, 36, 50], [44, 60, 52, 36])) },
       { valor: 'enorme', label: 'Muito mais', desc: 'Grande folga entre os elementos, bom para poucos textos.', desenho: () => ED2_SVG('<rect x="1" y="1" width="98" height="56" rx="6" fill="#EAF1FB" stroke="#B9C3D3"/>' + ED2_BARRAS([5, 20, 35, 50], [44, 60, 52, 36])) },
     ] },
-    escala: { padrao: 'padrao', dica: 'Aumenta ou diminui todos os textos e elementos deste módulo de uma vez.', opcoes: [
+    escala: { padrao: 'padrao', dica: 'Aumenta ou diminui todos os textos e elementos desta parte de uma vez.', opcoes: [
       { valor: 'padrao', label: 'Igual ao site', desc: 'Usa o tamanho padrão do convite.', desenho: ED2_IGUAL },
       { valor: 'pequeno', label: 'Pequeno', desc: 'Textos e elementos menores: cabe mais coisa na tela.', desenho: () => ED2_SVG(ED2_FUNDO + '<text x="50" y="38" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#14213D">Aa</text>') },
       { valor: 'grande', label: 'Grande', desc: 'Textos e elementos maiores, mais fáceis de ler.', desenho: () => ED2_SVG(ED2_FUNDO + '<text x="50" y="42" text-anchor="middle" font-family="Georgia,serif" font-size="28" fill="#14213D">Aa</text>') },
       { valor: 'enorme', label: 'Enorme', desc: 'Textos e elementos bem grandes, para dar destaque.', desenho: () => ED2_SVG(ED2_FUNDO + '<text x="50" y="47" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#14213D">Aa</text>') },
     ] },
-    cantos: { padrao: 'padrao', dica: 'O arredondamento dos cartões e botões deste módulo.', opcoes: [
+    cantos: { padrao: 'padrao', dica: 'O arredondamento dos cartões e botões desta parte.', opcoes: [
       { valor: 'padrao', label: 'Igual ao site', desc: 'Usa os cantos padrão do convite.', desenho: ED2_IGUAL },
       { valor: 'retos', label: 'Retos', desc: 'Cantos em ângulo reto: visual mais sério e geométrico.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="22" y="12" width="56" height="34" rx="1" fill="#fff" stroke="#2F5D9A" stroke-width="2"/>') },
       { valor: 'suaves', label: 'Suaves', desc: 'Cantos levemente arredondados.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="22" y="12" width="56" height="34" rx="8" fill="#fff" stroke="#2F5D9A" stroke-width="2"/>') },
       { valor: 'redondos', label: 'Bem redondos', desc: 'Cantos bem arredondados: visual leve e amigável.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="22" y="12" width="56" height="34" rx="17" fill="#fff" stroke="#2F5D9A" stroke-width="2"/>') },
     ] },
-    sombra: { padrao: 'padrao', dica: 'A sombra que dá sensação de profundidade aos cartões deste módulo.', opcoes: [
+    sombra: { padrao: 'padrao', dica: 'A sombra que dá sensação de profundidade aos cartões desta parte.', opcoes: [
       { valor: 'padrao', label: 'Igual ao site', desc: 'Usa a sombra padrão do convite.', desenho: ED2_IGUAL },
       { valor: 'nenhuma', label: 'Sem sombra', desc: 'Cartões planos, sem profundidade.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="24" y="12" width="52" height="30" rx="6" fill="#fff" stroke="#C3CCD9"/>') },
       { valor: 'suave', label: 'Sombra suave', desc: 'Um leve destaque do cartão sobre o fundo.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="24" y="16" width="52" height="30" rx="6" fill="#14213D" opacity=".14"/><rect x="24" y="12" width="52" height="30" rx="6" fill="#fff"/>') },
       { valor: 'forte', label: 'Sombra forte', desc: 'O cartão parece saltar da tela.', desenho: () => ED2_SVG(ED2_FUNDO + '<rect x="22" y="20" width="56" height="32" rx="8" fill="#14213D" opacity=".18"/><rect x="25" y="17" width="52" height="30" rx="6" fill="#14213D" opacity=".22"/><rect x="24" y="12" width="52" height="30" rx="6" fill="#fff"/>') },
     ] },
-    divisoria_base_altura: { padrao: 'padrao', dica: 'O quanto a curva entra no módulo de baixo.', opcoes: [
-      { valor: 'padrao', label: 'Igual ao site', desc: 'Usa a altura padrão das divisórias.', desenho: ED2_IGUAL },
+    divisoria_base_altura: { padrao: 'padrao', dica: 'O quanto a curva entra na parte seguinte.', opcoes: [
+      { valor: 'padrao', label: 'Igual ao site', desc: 'Usa a altura padrão dos separadores.', desenho: ED2_IGUAL },
       { valor: 'baixa', label: 'Baixa', desc: 'Curva discreta, quase reta.', desenho: () => ED2_FORMA_ALTURA(3) },
       { valor: 'media', label: 'Média', desc: 'Curva visível, na medida certa.', desenho: () => ED2_FORMA_ALTURA(8) },
       { valor: 'alta', label: 'Alta', desc: 'Curva bem marcada, com mais presença.', desenho: () => ED2_FORMA_ALTURA(14) },
@@ -6757,7 +6786,7 @@
       { valor: '0', label: 'Normal', desc: 'A curva segue o sentido padrão da forma.', desenho: () => ED2_SVG(ED2_FUNDO + '<path d="M1 1H99V16Q50 44 1 16Z" fill="#2F5D9A"/><path d="M1 1H99V16Q50 44 1 16Z" fill="none"/>') },
       { valor: '1', label: 'Invertido', desc: 'A curva é espelhada: inverte o lado.', desenho: () => ED2_SVG(ED2_FUNDO + '<path d="M1 1H99V30Q50 2 1 30Z" fill="#2F5D9A"/>') },
     ] },
-    fundo_veu: { padrao: 'medio', dica: 'O quanto a cor do módulo cobre a imagem de fundo (para o texto continuar legível).', opcoes: [
+    fundo_veu: { padrao: 'medio', dica: 'O quanto a cor da parte cobre a imagem de fundo (para o texto continuar legível).', opcoes: [
       { valor: 'leve', label: 'Leve', desc: 'A foto aparece bastante.', desenho: () => ED2_SVG('<rect x="1" y="1" width="98" height="56" rx="6" fill="#B58A6B"/><rect x="1" y="1" width="98" height="56" rx="6" fill="#EAF1FB" opacity=".4"/>') },
       { valor: 'medio', label: 'Médio', desc: 'Foto e cor equilibradas.', desenho: () => ED2_SVG('<rect x="1" y="1" width="98" height="56" rx="6" fill="#B58A6B"/><rect x="1" y="1" width="98" height="56" rx="6" fill="#EAF1FB" opacity=".62"/>') },
       { valor: 'forte', label: 'Forte', desc: 'A cor domina; a foto fica suave.', desenho: () => ED2_SVG('<rect x="1" y="1" width="98" height="56" rx="6" fill="#B58A6B"/><rect x="1" y="1" width="98" height="56" rx="6" fill="#EAF1FB" opacity=".82"/>') },
@@ -6788,14 +6817,14 @@
     ed2MostrarFormulario(false);
     v.append(ed2Cabecalho(g.titulo, 'Toque em um pedaço do convite para ver o que dá para mudar nele.'),
       h('div', { class: 'ed2-atalhos' },
-        h('button', { type: 'button', class: 'ed2-atalho', onclick: () => ed2MostrarBarra({ g, tipo: 'fundo', rotulo: 'Fundo e formato de ' + g.titulo }) }, h('span', { class: 'ic', text: '🟦', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: 'Fundo e formato do módulo' }), h('small', { text: 'Cores, imagem, espaços, cantos e sombra' }))),
-        h('button', { type: 'button', class: 'ed2-atalho', onclick: () => ed2MostrarTodos(g) }, h('span', { class: 'ic', text: '📋', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: 'Todos os campos do módulo' }), h('small', { text: 'Textos, fotos e etapas, como na aba Conteúdo' })))));
+        h('button', { type: 'button', class: 'ed2-atalho', onclick: () => ed2MostrarBarra({ g, tipo: 'fundo', rotulo: 'Fundo e formato de ' + g.titulo }) }, h('span', { class: 'ic', text: '🟦', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: 'Fundo e formato desta parte' }), h('small', { text: 'Cores, imagem, espaços, cantos e sombra' }))),
+        h('button', { type: 'button', class: 'ed2-atalho', onclick: () => ed2MostrarTodos(g) }, h('span', { class: 'ic', text: '📋', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: 'Todos os campos desta parte' }), h('small', { text: 'Textos, fotos e etapas, como na aba Conteúdo' })))));
     ed2SincronizarSalvar();
   }
   function ed2MostrarTodos(g) {
     const v = ed2VistaVazia(); if (!v) return;
     ed2FecharCaixa();
-    v.appendChild(ed2Cabecalho(g.titulo, 'Todos os campos do módulo', { rotulo: 'Voltar', fn: () => (ed2Desc ? ed2MostrarBarra(ed2Desc) : ed2VistaInicio(g)) }));
+    v.appendChild(ed2Cabecalho(g.titulo, 'Todos os campos desta parte', { rotulo: 'Voltar', fn: () => (ed2Desc ? ed2MostrarBarra(ed2Desc) : ed2VistaInicio(g)) }));
     ed2MostrarFormulario(true);
     ed2SincronizarSalvar();
   }
@@ -6829,7 +6858,7 @@
       if (vis) return { ...base, tipo: 'escolha_visual', padrao: vis.padrao, altura: 58, colunas: vis.colunas || 2, opcoes: vis.opcoes, dica: vis.dica || c.dica, legado: null };
       return base;
     });
-    if (!campos.length) { if (p.chaveAchado) { const a = ed2Achar(desc); if (a) { ed2IrParaCampo(a, g); return; } } toast('Este ajuste não está disponível neste módulo.'); return; }
+    if (!campos.length) { if (p.chaveAchado) { const a = ed2Achar(desc); if (a) { ed2IrParaCampo(a, g); return; } } toast('Este ajuste não está disponível nesta parte.'); return; }
     const fs = h('fieldset');
     campos.forEach((c) => renderCampoConteudo(fs, c));
     const estado = h('span', { class: 'estado', text: 'Tudo salvo' });
@@ -6905,7 +6934,7 @@
       grade.appendChild(b);
     });
     v.appendChild(grade);
-    v.appendChild(h('button', { type: 'button', class: 'ed2-link', text: 'Ver todos os campos do módulo', onclick: () => ed2MostrarTodos(g) }));
+    v.appendChild(h('button', { type: 'button', class: 'ed2-link', text: 'Ver todos os campos desta parte', onclick: () => ed2MostrarTodos(g) }));
     ed2SincronizarSalvar();
   }
   document.getElementById('ed2-salvar').addEventListener('click', () => ed2SalvarAtivo());
@@ -6935,7 +6964,7 @@
     if (i !== ed2Sel.i) { await ed2Abrir({ tipo: 'grupo', i }); if (ed2Sel.i !== i) return; }
     const g = ED2_GRUPOS[i];
     if (m.alvo === 'fundo') { ed2MostrarBarra({ g, tipo: 'fundo', rotulo: 'Fundo de ' + g.titulo }); ed2Rolar(); return; }
-    if (m.alvo === 'divisoria') { ed2MostrarBarra({ g, tipo: 'divisoria', rotulo: 'Divisória na base de ' + g.titulo }); ed2Rolar(); return; }
+    if (m.alvo === 'divisoria') { ed2MostrarBarra({ g, tipo: 'divisoria', rotulo: 'Separador na base de ' + g.titulo }); ed2Rolar(); return; }
     const form = document.getElementById('ed2-form');
     const campos = Array.from(form.querySelectorAll('input[data-chave], textarea[data-chave]')).filter((e) => e.type !== 'checkbox' && e.type !== 'radio' && !/^#?[0-9a-f]{3,8}$/i.test(e.value));
     let achado = null;

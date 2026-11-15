@@ -1,7 +1,8 @@
 // Teste do FLUXO DE CRIAÇÃO DO CONVITE: evento novo nasce sem dados inventados, checklist, bloqueio de publicação,
 // prévia do assistente e marca de exemplo (etapa 1); criação em uma tela, nomes na criação e link de primeiro acesso (etapa 2);
 // assistente com rótulos neutros, local sem depender do Google Maps, publicar no último passo, passo dos convidados e retomada em outro aparelho (etapa 3);
-// menu do topo, caminho padrão de edição, rascunho x "Tudo salvo", Save the Date só ao salvar, ajuste fino fechado e lista de partes (etapa 4).
+// menu do topo, caminho padrão de edição, rascunho x "Tudo salvo", Save the Date só ao salvar, ajuste fino fechado e lista de partes (etapa 4);
+// termos comuns no lugar dos técnicos, nomes nos botões de texto e áreas de toque de 44 px (etapa 5).
 //
 //   1. Servidor local rodando (README, "Rodar no computador") com os dados de exemplo.
 //   2. PLAYWRIGHT_PATH=<pasta node_modules do Playwright> node testes/fluxo-criacao.mjs [http://localhost:8799] [slug-de-um-evento-existente]
@@ -331,7 +332,7 @@ try {
     { confirmacaoFixo: true, chamada: true, lista: true, iconesDiferentes: true },
     { confirmacaoFixo: lin('Confirmação de presença').fixo === true, chamada: !!lin('Chamada para presentes').nome, lista: !!lin('Presentes (lista, PIX e dicas)').nome, iconesDiferentes: lin('Chamada para presentes').icone !== lin('Presentes (lista, PIX e dicas)').icone });
   await d1.click('#sub-aparencia'); await d1.waitForTimeout(1500);
-  verificar('I5 "Cores, letras e ordem" mostra as abas de aparência só quando a pessoa pede', { aba: '#cores', abas: ['Editar no convite', 'Conteúdo', 'Cores', 'Tipografia', 'Ordem dos módulos'] },
+  verificar('I5 "Cores, letras e ordem" mostra as abas de aparência só quando a pessoa pede', { aba: '#cores', abas: ['Editar no convite', 'Conteúdo', 'Cores', 'Tipografia', 'Ordem das partes'] },
     { aba: await d1.evaluate(() => location.hash), abas: await d1.$$eval('#subheaderIn button', (bs) => bs.map((e) => e.textContent)) });
   await d1.context().close();
   const m1 = await abrirPainel(390, 800, '#painel');
@@ -383,6 +384,78 @@ try {
   verificar('I13 na Capa, o ajuste fino aparece fechado mesmo quando o evento já tem ajustes', { existe: true, visivel: true, aberto: false },
     await d2.evaluate(() => { const a = document.getElementById('ajuste-fino'); return { existe: !!a, visivel: !!a && !a.hidden, aberto: !!a && a.open }; }));
   await d2.context().close();
+
+  // ================= ETAPA 5: linguagem e toque =================
+  const TECNICOS = /módulo|thumb|admin master|acesso google|enquadramento|divisória|barra fixa|\d ?px\b/i;
+  const alvosPequenos = () => {
+    const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
+    const pequenos = [];
+    document.querySelectorAll('button, a[href], summary, select, input:not([type=hidden]), [role=button], [role=radio], [role=tab]').forEach((e) => {
+      if (!vis(e) || (e.tagName === 'INPUT' && /color|range|file/.test(e.type))) return;
+      let r = e.getBoundingClientRect();
+      if (e.tagName === 'INPUT' && /checkbox|radio/.test(e.type)) {
+        const pai = e.parentElement;
+        const alvo = (pai && /^(TD|TH)$/.test(pai.tagName) && pai.children.length === 1) ? pai : (e.closest('label') || (e.id && document.querySelector('label[for="' + e.id + '"]')) || e);
+        const ra = alvo.getBoundingClientRect(); if (ra.width * ra.height > r.width * r.height) r = ra; // vale a maior área que aceita o toque
+      }
+      if (r.width < 43.5 || r.height < 43.5) pequenos.push((e.id || e.className || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+    });
+    return pequenos.slice(0, 5);
+  };
+  for (const [largura, altura] of [[1366, 800], [390, 800]]) {
+    const pg = await abrirPainel(largura, altura, '#painel');
+    // com as opções avançadas: mais telas e mais textos. Recarrega de verdade: trocar só o "#" do endereço não relê essa escolha.
+    await pg.evaluate(() => { try { localStorage.setItem('rsvp-avancado', '1'); } catch (e) { /* segue */ } });
+    await pg.reload(); await pg.waitForSelector('#app:not([hidden])'); await pg.waitForTimeout(1500);
+    const achados = [], pequenos = [];
+    for (const aba of ['painel', 'respostas', 'editor', 'conteudo', 'cores', 'tipografia', 'formas', 'ordem', 'presentes']) {
+      await pg.goto(BASE + '/admin/?e=' + slugI + '#' + aba); await pg.waitForTimeout(aba === 'painel' ? 2600 : 2000);
+      const texto = await pg.evaluate(() => document.body.innerText);
+      const m = texto.match(TECNICOS); if (m) achados.push(aba + ': "' + texto.slice(Math.max(0, m.index - 25), m.index + 30).replace(/\s+/g, ' ') + '"');
+      (await pg.evaluate(alvosPequenos)).forEach((x) => pequenos.push(aba + ': ' + x));
+      if (aba === 'conteudo') {
+        // dentro do Conteúdo: as etapas da Capa e as partes com mais textos de ajuda
+        for (const item of ['Textos', 'Data e prazo', 'Separador entre as partes', 'Contagem regressiva', 'Localização', 'Rodapé']) {
+          await pg.locator('#ct-subnav button', { hasText: item }).first().click().catch(() => {}); await pg.waitForTimeout(900);
+          const t2 = await pg.evaluate(() => document.getElementById('tab-conteudo').innerText);
+          const m2 = t2.match(TECNICOS); if (m2) achados.push('conteudo/' + item + ': "' + t2.slice(Math.max(0, m2.index - 25), m2.index + 30).replace(/\s+/g, ' ') + '"');
+          (await pg.evaluate(alvosPequenos)).forEach((x) => pequenos.push('conteudo/' + item + ': ' + x));
+        }
+      }
+    }
+    verificar('J1 (' + largura + ' px) nenhum termo técnico nas telas do painel: módulo, thumb, Admin master, Acesso Google, px, Enquadramento, Divisória, barra fixa', [], achados.slice(0, 4));
+    verificar('J2 (' + largura + ' px) todos os botões e controles têm pelo menos 44 px de área de toque', [], pequenos.slice(0, 5));
+    if (largura === 1366) {
+      await pg.goto(BASE + '/admin/?e=' + slugI + '#conteudo'); await pg.waitForTimeout(2200);
+      const sub = await pg.textContent('#hdSub');
+      await pg.click('#hdMenuBtn'); const menu = await pg.$$eval('#hdAcoes .hd-btn', (bs) => bs.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim())); await pg.keyboard.press('Escape');
+      await pg.locator('#ct-subnav .ct-item', { hasText: 'Capa' }).first().click(); await pg.waitForTimeout(700);
+      await pg.locator('#ct-subnav button', { hasText: 'Imagem e posição do texto' }).first().click(); await pg.waitForTimeout(900); // é a etapa que tem o encaixe da foto
+      const capa = await pg.evaluate(() => document.getElementById('tab-conteudo').innerText);
+      verificar('J3 os termos novos estão no lugar dos antigos', { administrador: true, google: true, foto: true, separador: true, rodape: true },
+        { administrador: /Administrador da plataforma/.test(sub), google: menu.includes('Entrar com o Google'), foto: /Como a foto se encaixa/.test(capa), separador: /Separador entre as partes/i.test(capa), rodape: /Rodapé e botão fixo de confirmar/i.test(capa) });
+      // barra de formatação de texto: nomes visíveis; o botão de código só com as opções avançadas
+      await pg.locator('#ct-subnav button', { hasText: 'Textos' }).first().click(); await pg.waitForTimeout(900);
+      const barraCom = await pg.$$eval('#tab-conteudo .rico-barra', (bs) => Array.from(bs[0].querySelectorAll('.rico-btn')).map((b) => b.textContent.trim()));
+      await pg.evaluate(() => { document.getElementById('sw-avancado').click(); }); await pg.waitForTimeout(1500);
+      await pg.locator('#ct-subnav .ct-item', { hasText: 'Capa' }).first().click(); await pg.waitForTimeout(700);
+      await pg.locator('#ct-subnav button', { hasText: 'Textos' }).first().click(); await pg.waitForTimeout(900);
+      const barraSem = await pg.$$eval('#tab-conteudo .rico-barra', (bs) => Array.from(bs[0].querySelectorAll('.rico-btn')).map((b) => b.textContent.trim()));
+      verificar('J4 barra de texto: link, tirar link e limpar formatação têm nome visível; o botão "</>" só aparece com as opções avançadas',
+        { nomes: true, codigoComAvancadas: true, codigoSemAvancadas: false },
+        { nomes: ['Link', 'Tirar link', 'Limpar formatação'].every((n) => barraSem.some((b) => b.indexOf(n) !== -1)), codigoComAvancadas: barraCom.includes('</>'), codigoSemAvancadas: barraSem.includes('</>') });
+    }
+    await pg.context().close();
+  }
+  // tocar na área em volta da caixa de seleção (não só no quadradinho) seleciona o convidado
+  await api('POST', '/api/admin/grupos', { nomeGrupo: 'Grupo J ' + sufixo }, slugI).then((g) => api('POST', '/api/admin/convidados', { nome: 'Pessoa J', codigoGrupo: g.codigo }, slugI));
+  const pj = await abrirPainel(390, 800, '#respostas');
+  const alvoSel = pj.locator('.rs-linha:not(.cab) .chk-alvo').first();
+  await alvoSel.scrollIntoViewIfNeeded(); // no celular, a barra de navegação fixa cobre a parte de baixo da tela
+  const cx = await alvoSel.boundingBox();
+  await pj.mouse.click(cx.x + 4, cx.y + 4); await pj.waitForTimeout(300);
+  verificar('J5 em Respostas, tocar na borda da área de 44 px da caixa seleciona o convidado', { area: true, marcado: true }, { area: cx.width >= 44 && cx.height >= 44, marcado: await pj.$eval('.rs-linha:not(.cab) input[type=checkbox]', (e) => e.checked) });
+  await pj.context().close();
 
   if (erros.length) resultados.push({ cenario: 'F11 erros de página no painel', esperado: [], obtido: erros.slice(0, 3), ok: false });
 } catch (e) {

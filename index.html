@@ -1190,7 +1190,7 @@
         if (sec.tagName === 'FOOTER') return;
         var prox = lista[i + 1];
         var m = document.createElement('button'); m.type = 'button'; m.className = 'ed-marca'; m.dataset.sec = sec.id; m.dataset.alvo = 'divisoria';
-        m.textContent = '↓ Fim de ' + nome + (prox ? ' · começa ' + NOMES[prox.id] : '') + ' · toque para editar a divisória ↓';
+        m.textContent = '↓ Fim de ' + nome + (prox ? ' · começa ' + NOMES[prox.id] : '') + ' · toque para editar o separador ↓';
         sec.insertAdjacentElement('afterend', m);
       });
     }
