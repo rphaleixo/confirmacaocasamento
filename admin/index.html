@@ -225,6 +225,20 @@
   .fila-lista .st{width:20px;text-align:center;flex-shrink:0;} .fila-lista .gr{margin-left:auto;color:var(--ink-faint);font-size:12px;}
   .fila-cfg label.rot{display:block;font-size:13px;font-weight:700;margin:12px 0 5px;}
   .fila-cfg textarea{width:100%;min-height:110px;}
+  /* editor da mensagem: barra de formatação do WhatsApp, campos dinâmicos e prévia */
+  .wa-editor{display:grid;gap:8px;}
+  .wa-barra{display:flex;flex-wrap:wrap;gap:6px;}
+  .wa-barra button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13.5px;cursor:pointer;}
+  .wa-barra button:hover{background:var(--surface-2);}
+  .wa-barra button:focus-visible,.wa-campos button:focus-visible{outline:3px solid var(--focus,#3F7BD0);outline-offset:2px;}
+  .wa-campos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .wa-campos .rot-campos{font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-right:2px;}
+  .wa-campos button{min-height:44px;padding:0 12px;border:1px dashed var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font-size:13px;cursor:pointer;}
+  .wa-campos button:hover{background:var(--surface-2);}
+  .wa-previa-rot{font-size:12.5px;font-weight:700;color:var(--ink-soft);}
+  .fila-bolha b{font-weight:700;} .fila-bolha code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:rgba(0,0,0,.06);padding:0 3px;border-radius:4px;}
+  .fila-bolha .wa-cita{display:block;border-left:3px solid currentColor;padding-left:8px;opacity:.85;}
+  .fila-bolha .wa-link{text-decoration:underline;}
   .fila-opcoes{display:flex;gap:8px;flex-wrap:wrap;} .fila-opcoes label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;background:var(--surface);}
   .fila-opcoes label.on{border-color:var(--navy);background:var(--info-bg);}
   .rs-vista{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);}
@@ -2545,11 +2559,75 @@
   }
   function linkConvite(codigo) { return urlSite() + '?c=' + codigo; }
   // {prazo} vira a data limite de confirmação do convite (muda sozinha quando o prazo muda). Sem prazo definido, o trecho some ("até {prazo}").
-  function preencherMensagem(modelo, nome, link) {
+  // Campos dinâmicos da mensagem: {nome}, {link}, {prazo}, {data} (dia e hora da festa), {local} e {grupo}.
+  // A contagem regressiva acrescenta {faltam} e {dias} antes de chegar aqui. extras = { grupo }.
+  function preencherMensagem(modelo, nome, link, extras) {
     const prazo = prazoTextoAdmin();
     let m = String(modelo || '').split('{nome}').join(nome).split('{link}').join(link);
     m = prazo ? m.split('{prazo}').join(prazo) : m.replace(/\s*\(?(?:até|ate|prazo:?)?\s*\{prazo\}\)?/gi, '');
+    if (/\{(data|local|grupo)\}/.test(m)) {
+      m = m.split('{data}').join(dataTextoAdmin()).split('{local}').join(localTextoAdmin()).split('{grupo}').join((extras && extras.grupo) || '');
+      m = m.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.!?])/g, '$1'); // campo vazio não deixa buraco
+    }
     return m;
+  }
+  // "12 de junho de 2027 às 15h00", do jeito que está no convite (vazio sem data)
+  function dataTextoAdmin() {
+    const c = conteudoPainel || {}, T = (x) => window.HTML_SEGURO.texto(String(x || '')).trim();
+    const dia = T(c['hero.data_display']) || (c['hero.data_iso'] ? window.FORMATA_DATA(c['hero.data_iso'], 'extenso', 'nao', '') : '');
+    return dia ? (dia + ' ' + T(c['hero.horario_display'])).trim() : '';
+  }
+  function localTextoAdmin() { return window.HTML_SEGURO.texto(String((conteudoPainel || {})['mapa.local_nome'] || '')).trim(); }
+
+  // ---- Formatação do WhatsApp: *negrito*, _itálico_, ~riscado~, ```monoespaçado```, `código`, > citação, listas ----
+  // Mostra a mensagem como ela chega no WhatsApp (só para a prévia; o texto enviado continua com os símbolos)
+  function whatsappParaHtml(texto) {
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const blocos = [];
+    let h = esc(texto).replace(/```([\s\S]+?)```/g, (x, c) => { blocos.push('<code>' + c + '</code>'); return '\u0000' + (blocos.length - 1) + '\u0000'; });
+    h = h.replace(/`([^`\n]+)`/g, (x, c) => { blocos.push('<code>' + c + '</code>'); return '\u0000' + (blocos.length - 1) + '\u0000'; });
+    const marca = (m, tag) => { const s = m.replace(/[*~]/g, '\\$&'); h = h.replace(new RegExp('(^|[\\s(\\[\\u0000])' + s + '(?!\\s)([^\\n]*?[^\\s' + s + '])' + s + '(?=$|[\\s.,!?;:)\\]\\u0000])', 'gm'), '$1<' + tag + '>$2</' + tag + '>'); };
+    marca('*', 'b'); marca('_', 'i'); marca('~', 's');
+    h = h.replace(/^&gt; (.*)$/gm, '<span class="wa-cita">$1</span>');
+    h = h.replace(/(https?:\/\/[^\s<]+)/g, '<span class="wa-link">$1</span>');
+    return h.replace(/\u0000(\d+)\u0000/g, (x, i) => blocos[+i]);
+  }
+  // Barra de formatação + campos dinâmicos para uma caixa de texto. campos = [[rótulo, '{campo}', exemplo]].
+  // Tudo o que a barra muda passa pelo evento "input" da caixa, como se a pessoa tivesse digitado.
+  function editorWhatsapp(ta, campos) {
+    const trocar = (ini, fim, novo, selIni, selFim) => {
+      ta.focus(); ta.setRangeText(novo, ini, fim, 'end');
+      if (selIni !== undefined) ta.setSelectionRange(selIni, selFim);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    // envolve a seleção (linha a linha, sem pegar os espaços das pontas, que o WhatsApp não aceita junto do símbolo)
+    const envolver = (m, umBloco) => {
+      const i = ta.selectionStart, f = ta.selectionEnd, sel = ta.value.slice(i, f);
+      if (i === f) { trocar(i, f, m + m, i + m.length, i + m.length); return; }
+      const novo = umBloco ? m + sel + m : sel.split('\n').map((l) => { const x = l.match(/^(\s*)(.*?)(\s*)$/); return x[2] ? x[1] + m + x[2] + m + x[3] : l; }).join('\n');
+      trocar(i, f, novo, i, i + novo.length);
+    };
+    // põe um começo em cada linha da seleção (ou na linha onde está o cursor)
+    const prefixar = (fn) => {
+      const v = ta.value, i = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, fimLinha = v.indexOf('\n', ta.selectionEnd), f = fimLinha === -1 ? v.length : fimLinha;
+      const novo = v.slice(i, f).split('\n').map((l, k) => fn(k) + l).join('\n');
+      trocar(i, f, novo, i, i + novo.length);
+    };
+    const botao = (rotulo, titulo, fn, estilo) => { const b = h('button', { type: 'button', title: titulo, 'aria-label': titulo, style: estilo || null, text: rotulo }); b.addEventListener('mousedown', (ev) => ev.preventDefault()); b.addEventListener('click', fn); return b; };
+    const barra = h('div', { class: 'wa-barra', role: 'toolbar', 'aria-label': 'Formatação do WhatsApp' },
+      botao('Negrito', 'Negrito (*texto*)', () => envolver('*'), 'font-weight:700;'),
+      botao('Itálico', 'Itálico (_texto_)', () => envolver('_'), 'font-style:italic;'),
+      botao('Riscado', 'Riscado (~texto~)', () => envolver('~'), 'text-decoration:line-through;'),
+      botao('Mono', 'Monoespaçado (```texto```)', () => envolver('```', true), 'font-family:ui-monospace,Menlo,Consolas,monospace;'),
+      botao('Citação', 'Citação (> no começo da linha)', () => prefixar(() => '> ')),
+      botao('• Lista', 'Lista com marcadores (- no começo da linha)', () => prefixar(() => '- ')),
+      botao('1. Lista', 'Lista numerada (1., 2., 3.)', () => prefixar((k) => (k + 1) + '. ')));
+    const linhaCampos = h('div', { class: 'wa-campos', role: 'group', 'aria-label': 'Campos que mudam para cada pessoa' }, h('span', { class: 'rot-campos', text: 'Inserir:' }));
+    campos.forEach(([rotulo, campo, exemplo]) => {
+      const b = botao(rotulo, 'Insere ' + campo + (exemplo ? ' (ex.: ' + exemplo + ')' : ''), () => trocar(ta.selectionStart, ta.selectionEnd, campo));
+      linhaCampos.appendChild(b);
+    });
+    return h('div', { class: 'wa-editor' }, barra, linhaCampos, ta);
   }
   let conteudoPainel = null;
   function prazoTextoAdmin() {
@@ -2900,7 +2978,7 @@
     const textoDe = (it) => {
       let t = st.texto;
       if (st.tipo === 'contagem') { const d = st.contagem.dias; t = t.split('{faltam}').join(window.COMPARTILHAR.fraseContagem(d).texto).split('{dias}').join(String(d)); }
-      return preencherMensagem(t, it.chamar, linkDe(it));
+      return preencherMensagem(t, it.chamar, linkDe(it), { grupo: it.g.nome });
     };
     const foco = () => setTimeout(() => { const b = document.querySelector('#me-foot .prim'); if (b) b.focus(); }, 40);
 
@@ -2916,7 +2994,22 @@
         tipos.appendChild(lab);
       });
       const ta = h('textarea', { 'aria-label': 'Texto da mensagem' }); ta.value = st.texto;
-      ta.addEventListener('input', () => { st.texto = ta.value; if (st.tipo === 'contagem') st.contagem.textoEditado = true; atualizarResumo(); });
+      ta.addEventListener('input', () => { st.texto = ta.value; if (st.tipo === 'contagem') st.contagem.textoEditado = true; atualizarResumo(); atualizarPrevia(); });
+      // campos que valem para este tipo de mensagem (a contagem acrescenta os dias)
+      const campos = [['Nome', '{nome}', 'Ana'], ['Link do convite', '{link}', ''], ['Prazo', '{prazo}', prazoTextoAdmin() || '15 de maio'], ['Data da festa', '{data}', dataTextoAdmin() || '12 de junho de 2027 às 15h00'],
+        ['Local', '{local}', localTextoAdmin() || 'Espaço Jardim'], ['Grupo', '{grupo}', 'Família Souza']];
+      if (st.tipo === 'contagem') campos.push(['Faltam X dias', '{faltam}', 'Faltam 30 dias'], ['Número de dias', '{dias}', '30']);
+      const editor = editorWhatsapp(ta, campos);
+      // prévia: a mensagem da primeira pessoa da fila, como chega no WhatsApp
+      const previaBolha = h('div', { class: 'fila-bolha', 'aria-live': 'polite' });
+      const previaRot = h('div', { class: 'wa-previa-rot' });
+      const atualizarPrevia = () => {
+        const it = st.itens[0];
+        const pronto = st.tipo !== 'contagem' || (st.contagem.dias !== null && st.contagem.dias >= 0);
+        previaRot.textContent = it ? 'Como chega no WhatsApp (para ' + it.nome + ')' : 'Como chega no WhatsApp';
+        const texto = it && pronto ? textoDe(it) : preencherMensagem(st.texto, 'Ana', urlSite() + '?c=EXEMPLO', { grupo: 'Família Souza' });
+        previaBolha.innerHTML = whatsappParaHtml(texto);
+      };
       const grupoChk = h('input', { type: 'checkbox', id: 'fila-por-grupo' }); grupoChk.checked = st.porGrupo;
       grupoChk.addEventListener('change', () => { st.porGrupo = grupoChk.checked; telaConfig(); });
       const recChk = h('input', { type: 'checkbox', id: 'fila-recentes' }); recChk.checked = st.incluirRecentes;
@@ -2964,7 +3057,9 @@
         h('label', { class: 'rot', text: 'Tipo de mensagem' }), tipos,
         opc.publicos ? h('label', { class: 'rot', text: 'Quem recebe' }) : document.createTextNode(''), opc.publicos ? publicos : document.createTextNode(''),
         blocoContagem,
-        h('label', { class: 'rot', text: contagem ? 'Texto (use {nome}, {link} e {faltam}, que vira "' + (C.dias !== null && C.dias >= 0 ? window.COMPARTILHAR.fraseContagem(C.dias).texto : 'Faltam 30 dias') + '")' : 'Texto (use {nome}, {link} e {prazo})' }), ta,
+        h('label', { class: 'rot', text: 'Mensagem' }),
+        h('div', { class: 'dica-campo', style: 'margin:0 0 6px;', text: 'Selecione um trecho e toque em Negrito, Itálico, Riscado ou Mono. Os campos de "Inserir" mudam para cada pessoa' + (contagem ? '; {faltam} vira "' + (C.dias !== null && C.dias >= 0 ? window.COMPARTILHAR.fraseContagem(C.dias).texto : 'Faltam 30 dias') + '"' : '') + '.' }),
+        editor, previaRot, previaBolha,
         st.tipo === 'lembrete' ? h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, 'Guardar este texto como o lembrete padrão') : document.createTextNode(''),
         contagem ? h('label', { class: 'check', for: 'fila-guardar-cont', style: 'margin-top:6px;' }, guardarContChk, 'Guardar este texto como o padrão da contagem') : document.createTextNode(''),
         h('label', { class: 'rot', text: 'Como enviar' }), metodo,
@@ -2972,7 +3067,7 @@
         h('label', { class: 'check', for: 'fila-por-grupo', style: 'margin-top:12px;' }, grupoChk, 'Uma mensagem por grupo (para uma pessoa de cada grupo)'),
         h('label', { class: 'check', for: 'fila-recentes' }, recChk, 'Incluir quem já recebeu nas últimas 24 horas'),
         resumo);
-      atualizarResumo();
+      atualizarResumo(); atualizarPrevia();
       const contagemPronta = !contagem || (!C.carregando && !C.erro && C.dias !== null && C.dias >= 0 && !!C.canvas);
       montarRodape([{ rotulo: 'Cancelar', fn: fecharDialogo }, { rotulo: C.preparando ? 'Preparando…' : st.itens.length ? 'Iniciar envio (' + st.itens.length + ')' : 'Nada para enviar', prim: true, desativado: !st.itens.length || !contagemPronta || C.preparando, fn: async () => {
         if (contagem) {
@@ -3003,7 +3098,7 @@
       corpo.appendChild(h('div', { class: 'fila-prog' }, h('i', { style: 'width:' + Math.round((feitos / st.itens.length) * 100) + '%' })));
       corpo.appendChild(h('div', { class: 'fila-atual' },
         h('div', { class: 'nome', text: it.nome }), h('div', { class: 'meta', text: it.bruto + ' · ' + it.g.nome + (st.estado[st.i] === 'enviado' ? ' · já aberto' : '') }),
-        h('div', { class: 'fila-bolha', text: textoDe(it) })));
+        h('div', { class: 'fila-bolha', html: whatsappParaHtml(textoDe(it)) })));
       const lista = h('div', { class: 'fila-lista', role: 'list' });
       st.itens.forEach((x, k) => {
         const marca = st.estado[k] === 'enviado' ? 'check' : st.estado[k] === 'pulado' ? 'pular' : k === st.i ? 'ponto' : 'vazio';

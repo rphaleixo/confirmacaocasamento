@@ -88,8 +88,8 @@ try {
       await p.locator('label[for=fila-guardar-cont]').click();
       let subiu = 0; p.on('request', (r) => { if (r.method() === 'POST' && /\/api\/admin\/upload/.test(r.url())) subiu++; });
       await p.getByRole('button', { name: /Iniciar envio \(1\)/ }).click(); // um grupo = uma mensagem
-      await p.waitForSelector('#modal-evento .fila-bolha', { timeout: 20000 }).catch(() => {});
-      const bolha = (await p.locator('#modal-evento .fila-bolha').first().textContent().catch(() => '')) || '';
+      await p.waitForSelector('#modal-evento .fila-atual .fila-bolha', { timeout: 20000 }).catch(() => {});
+      const bolha = (await p.locator('#modal-evento .fila-atual .fila-bolha').first().textContent().catch(() => '')) || '';
       const guardado = await (await fetch(BASE + '/api/conteudo?e=' + slug, { headers: { Authorization: AUTH } })).json();
       verificar('P3 ao iniciar, a imagem é enviada e guardada para "30 dias", e o texto vira o padrão', { subiu: 1, imagem: true, padrao: 'Oi {nome}! {faltam} pra festa! {link}' }, { subiu, imagem: /^\/media\/.+\.jpg$/.test(guardado['compartilhar.contagem.30'] || ''), padrao: guardado['config.mensagem_contagem'] });
       verificar('P4 a mensagem de cada pessoa usa o texto editado, "Faltam 30 dias" e o link com &faltam=30', true, /^Oi \S+! Faltam 30 dias pra festa! http\S+\?c=\w+&faltam=30$/.test(bolha.trim()));
