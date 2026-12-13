@@ -55,7 +55,8 @@
         var url = String(u), post = o && o.method && o.method.toUpperCase() !== 'GET';
         if (/\/api\/rsvp/.test(url)) {
           if (post) return Promise.resolve(new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } }));
-          return Promise.resolve(new Response(JSON.stringify({ escopo: 'grupo', grupo: 'Grupo de teste', convidados: [{ id: -1, nome: 'Convidado Um', tipo: 'adulto', resposta: null, chamar: 'Um' }, { id: -2, nome: 'Convidado Dois', tipo: 'adulto', resposta: null, chamar: 'Dois' }], adultosNoGrupo: 2, outrosAdultosSim: 0, respondeu: false, prazoEncerrado: window.__teste.ver === 'encerrado', prazoIso: '' }), { headers: { 'content-type': 'application/json' } }));
+          var conf = window.__teste.ver === 'confirmado'; // "Presença confirmada": o grupo de teste já respondeu "sim"
+          return Promise.resolve(new Response(JSON.stringify({ escopo: 'grupo', grupo: 'Grupo de teste', convidados: [{ id: -1, nome: 'Convidado Um', tipo: 'adulto', resposta: conf ? 'sim' : null, chamar: 'Um' }, { id: -2, nome: 'Convidado Dois', tipo: 'adulto', resposta: conf ? 'sim' : null, chamar: 'Dois' }], adultosNoGrupo: 2, outrosAdultosSim: 0, respondeu: conf, prazoEncerrado: window.__teste.ver === 'encerrado', prazoIso: '' }), { headers: { 'content-type': 'application/json' } }));
         }
         if (post && /\/api\/recados/.test(url)) return Promise.resolve(new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } }));
         return fetchReal.apply(window, arguments);
@@ -135,6 +136,7 @@
   .pill.outline{background:transparent;color:var(--wine);border:1px solid var(--wine-soft);box-shadow:none;}
   .pill.outline:hover{background:var(--wine);color:var(--on-wine);}
   .pill.on-dark{background:var(--cream);color:var(--wine);}
+  .cta-ok{width:1.1em;height:1.1em;margin-right:.45em;vertical-align:-.18em;}
   .pill.ghost-dark{background:transparent;color:var(--cream);border:1px solid color-mix(in srgb, var(--wine-pale) 55%, transparent);box-shadow:none;}
   .pill.ghost-dark:hover{background:color-mix(in srgb, var(--wine-pale) 14%, transparent);color:var(--cream);}
   .pill.small{min-height:44px;font-size:15px;padding:10px 18px;}
@@ -1129,7 +1131,7 @@
     const t1 = document.createElement('span'); t1.className = 'ft-titulo';
     t1.textContent = semAcesso ? 'Entre no painel para ver o convite completo.' : 'Modo teste: só você vê isto. Respostas e recados não são salvos.';
     const opcoes = document.createElement('span'); opcoes.className = 'ft-opcoes';
-    opcoes.append(link('pessoal', 'Link pessoal'), link('encerrado', 'Prazo encerrado'), link('generico', 'Link sem código'));
+    opcoes.append(link('pessoal', 'Link pessoal'), link('confirmado', 'Presença confirmada'), link('encerrado', 'Prazo encerrado'), link('generico', 'Link sem código'));
     const sair = document.createElement('a'); sair.className = 'ft-sair'; sair.href = window.ROTAS.prefixo(eventoMatch ? eventoMatch[1] : '') + '/admin'; sair.textContent = 'Painel';
     f.append(t1, opcoes, sair);
     document.body.insertBefore(f, document.body.firstChild);
@@ -2091,6 +2093,8 @@
           else mostrarErro(tOu('rsvp.encerrado_texto', 'O prazo para confirmar terminou. Se precisar de alguma coisa, fale com quem enviou o convite.'));
           return;
         }
+        // Estados da confirmação: sem resposta → formulário; já respondeu → resumo ("Presença confirmada"), com "Alterar minha resposta"
+        if (data.respondeu) { mostrarSucesso(false, true); return; }
         form.hidden = false;
       })
       .catch(function () {
@@ -2144,13 +2148,25 @@
         });
     }
 
-    function mostrarSucesso(somenteLeitura) {
+    // a capa acompanha a resposta: quem confirmou vê "Presença confirmada" no botão e na etiqueta do prazo
+    function marcarCapaRespondida() {
+      const vai = pessoas.some(function (p) { return p.resposta === 'sim'; });
+      const cta = $('heroCta'), chip = $('deadlineChip');
+      document.documentElement.classList.toggle('rsvp-confirmado', vai);
+      if (cta) {
+        cta.textContent = vai ? tOu('hero.cta_label_confirmado', 'Presença confirmada') : 'Ver minha resposta';
+        if (vai) { const ok = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ok.setAttribute('viewBox', '0 0 24 24'); ok.setAttribute('aria-hidden', 'true'); ok.setAttribute('class', 'cta-ok'); ok.innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; cta.insertBefore(ok, cta.firstChild); }
+        cta.setAttribute('href', '#rsvp');
+      }
+      if (chip && vai) { definirRico(chip, contexto.prazoEncerrado || !prazoCompleto() ? 'Você confirmou presença' : 'Você confirmou presença · pode mudar até ' + prazoCompleto()); chip.style.display = ''; }
+    }
+    function mostrarSucesso(somenteLeitura, aoAbrir) {
       const vao = pessoas.filter(function (p) { return p.resposta === 'sim'; });
       const talvez = pessoas.filter(function (p) { return p.resposta === 'nao_sei'; });
       form.hidden = true;
       $('rsvpPrazo').hidden = true;
       $('rsvpTexto').hidden = true;
-      if (vao.length) $('rsvpSucessoTexto').innerHTML = rsvpTextoSucesso; // já passou pela limpeza de HTML
+      if (vao.length) $('rsvpSucessoTexto').innerHTML = rsvpTextoSucesso || 'Presença confirmada! Obrigado 💛'; // já passou pela limpeza de HTML
       else $('rsvpSucessoTexto').textContent = talvez.length ? 'Resposta registrada. Quando souber, volte a este link e atualize' + (ateQuando() || ' sua resposta') + '.'
         : 'Resposta enviada. Obrigado por avisar, vamos sentir sua falta 💛';
       const resumo = $('rsvpResumo'); resumo.innerHTML = '';
@@ -2174,7 +2190,8 @@
       $('rsvpAlterar').hidden = !!somenteLeitura;
       sucesso.hidden = false;
       rsvpRespondido = true; updateSticky();
-      if (!somenteLeitura) sucesso.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      marcarCapaRespondida();
+      if (!somenteLeitura && !aoAbrir) sucesso.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     $('rsvpAlterar').addEventListener('click', function () {

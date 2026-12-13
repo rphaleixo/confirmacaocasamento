@@ -38,7 +38,7 @@
     // /preview e /teste: o convite como o convidado vê, para o anfitrião conferir (só mostra tudo a quem está logado no painel)
     emTeste: function () { return /^(\/e\/[^\/]+)?\/(preview|teste)\/?$/.test(location.pathname) || /[?&]teste=1/.test(location.search); },
     // o que o /preview está mostrando: 'pessoal' (convidado com link pessoal), 'encerrado' (prazo acabou) ou 'generico' (link sem código)
-    verTeste: function () { var v = new URLSearchParams(location.search).get('ver'); return ['pessoal', 'encerrado', 'generico'].indexOf(v) !== -1 ? v : 'pessoal'; },
+    verTeste: function () { var v = new URLSearchParams(location.search).get('ver'); return ['pessoal', 'confirmado', 'encerrado', 'generico'].indexOf(v) !== -1 ? v : 'pessoal'; },
     urlPreview: function (slug) { return R.urlSite(slug) + 'preview'; },
     // cabeçalho de acesso guardado pelo painel (para o /preview mostrar tudo ao anfitrião)
     acesso: function () {
