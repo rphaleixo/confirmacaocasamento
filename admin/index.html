@@ -2938,9 +2938,19 @@
     return { itens, semTel };
   }
 
+  // Celular ou tablet (Android, iPhone, iPad): o envio abre o aplicativo do WhatsApp instalado no aparelho.
+  // O WhatsApp Web não funciona no navegador do celular, então lá não há escolha de "Como enviar".
+  function ehCelular() {
+    try { if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean' && navigator.userAgentData.mobile) return true; } catch (e) { /* segue */ }
+    const ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // iPad recente se apresenta como Mac
+  }
+  // método de envio que vale neste aparelho: no celular sempre o aplicativo; no computador, o escolhido (WhatsApp Web por padrão)
+  function metodoFila() { return ehCelular() ? 'app' : lerLS('fila-metodo', 'web'); }
   function abrirWhatsappDaFila(item, texto) {
     const enc = encodeURIComponent(String(texto).normalize('NFC'));
-    if (lerLS('fila-metodo', 'web') === 'app') {
+    // o endereço "whatsapp://" abre o aplicativo sem sair desta página, então a fila continua aqui quando a pessoa volta
+    if (metodoFila() === 'app') {
       const a = document.createElement('a'); a.href = 'whatsapp://send?phone=' + item.tel + '&text=' + enc; document.body.appendChild(a); a.click(); a.remove();
       return true;
     }
@@ -3053,7 +3063,7 @@
       const guardarChk = h('input', { type: 'checkbox', id: 'fila-guardar' }); guardarChk.checked = st.guardarLembrete;
       guardarChk.addEventListener('change', () => { st.guardarLembrete = guardarChk.checked; });
       const metodo = h('div', { class: 'fila-opcoes' });
-      const met = lerLS('fila-metodo', 'web');
+      const met = metodoFila(), celular = ehCelular();
       [['web', 'WhatsApp Web (mesma aba)'], ['app', 'Aplicativo do WhatsApp']].forEach(([v, r]) => {
         const rad = h('input', { type: 'radio', name: 'fila-metodo', value: v }); rad.checked = met === v;
         rad.addEventListener('change', () => { gravarLS('fila-metodo', v); telaConfig(); });
@@ -3116,7 +3126,7 @@
         escolher.append(busca, lista);
       }
       corpo.append(
-        h('p', { style: 'margin:0 0 4px;color:var(--ink-soft);font-size:13.5px;', text: 'Cada envio abre o WhatsApp com a mensagem pronta para a pessoa. Você aperta enviar lá, volta para cá e segue para o próximo, sem abrir uma aba nova a cada vez.' }),
+        h('p', { style: 'margin:0 0 4px;color:var(--ink-soft);font-size:13.5px;', text: celular ? 'Cada envio abre o aplicativo do WhatsApp com a mensagem pronta para a pessoa. Você aperta enviar lá e volta para cá para seguir para o próximo.' : 'Cada envio abre o WhatsApp com a mensagem pronta para a pessoa. Você aperta enviar lá, volta para cá e segue para o próximo, sem abrir uma aba nova a cada vez.' }),
         h('label', { class: 'rot', text: 'Tipo de mensagem' }), tipos,
         opcoesPublico.length ? h('label', { class: 'rot', text: 'Quem recebe' }) : document.createTextNode(''), opcoesPublico.length ? publicos : document.createTextNode(''), escolher,
         blocoContagem,
@@ -3125,8 +3135,8 @@
         editor, previaRot, previaBolha,
         st.tipo !== 'contagem' ? h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, st.tipo === 'convite' ? 'Guardar este texto como o padrão do convite' : 'Guardar este texto como o padrão do lembrete') : document.createTextNode(''),
         contagem ? h('label', { class: 'check', for: 'fila-guardar-cont', style: 'margin-top:6px;' }, guardarContChk, 'Guardar este texto como o padrão da contagem') : document.createTextNode(''),
-        h('label', { class: 'rot', text: 'Como enviar' }), metodo,
-        h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
+        celular ? document.createTextNode('') : h('label', { class: 'rot', text: 'Como enviar' }), celular ? document.createTextNode('') : metodo,
+        celular ? document.createTextNode('') : h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
         opc.unica ? document.createTextNode('') : h('label', { class: 'check', for: 'fila-por-grupo', style: 'margin-top:12px;' }, grupoChk, 'Uma mensagem por grupo (para uma pessoa de cada grupo)'),
         h('label', { class: 'check', for: 'fila-recentes' }, recChk, 'Incluir quem já recebeu nas últimas 24 horas'),
         resumo);
