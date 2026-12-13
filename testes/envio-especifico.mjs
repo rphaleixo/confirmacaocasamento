@@ -116,6 +116,40 @@ try {
     if (erros.length) resultados.push({ cenario: 'X10 (' + largura + ' px) erros de página', esperado: [], obtido: erros.slice(0, 3), ok: false });
     await ctx.close();
   }
+  // ---------- WhatsApp do GRUPO (Respostas › Por grupo e cartão do Painel): mesma janela, com escolha dentro do grupo ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const { p, erros } = await entrar(ctx);
+    await p.locator('#tab-respostas button', { hasText: 'Por grupo' }).first().click(); await p.waitForTimeout(600);
+    const cartao = p.locator('#tab-respostas .rs-grupo-topo', { hasText: 'Família Souza' }).first();
+    await cartao.locator('button', { hasText: 'WhatsApp' }).click();
+    await p.waitForSelector('#modal-evento .wa-editor', { timeout: 15000 }); await p.waitForTimeout(400);
+    const grupo = await p.evaluate(() => ({
+      titulo: document.getElementById('me-titulo').textContent,
+      tipos: [...document.querySelectorAll('#modal-evento input[name=fila-tipo]')].map((r) => r.value),
+      quem: [...document.querySelectorAll('#modal-evento input[name=fila-publico]')].map((r) => r.parentElement.textContent.trim()),
+      botao: document.querySelector('#me-foot .prim').textContent,
+    }));
+    verificar('X11 WhatsApp do grupo (Por grupo) abre a janela nova: três tipos, uma mensagem para o grupo', { titulo: 'Enviar para Família Souza', tipos: ['convite', 'lembrete', 'contagem'], quem: ['Família Souza (2)', 'Escolher pessoas'], botao: 'Iniciar envio (1)' }, grupo);
+    await p.locator('#modal-evento label', { hasText: 'Escolher pessoas' }).click(); await p.waitForTimeout(300);
+    const doGrupo = await p.evaluate(() => [...document.querySelectorAll('#modal-evento .fila-pessoa b')].map((b) => b.textContent));
+    verificar('X12 "Escolher pessoas" no grupo mostra só as pessoas dele', ['Carla Souza', 'Davi Souza'], doGrupo);
+    await p.locator('#modal-evento .fila-pessoa', { hasText: 'Davi Souza' }).click();
+    await p.locator('#modal-evento label', { hasText: 'Lembrete do prazo' }).click(); await p.waitForTimeout(300);
+    await p.getByRole('button', { name: 'Iniciar envio (1)' }).click();
+    await p.waitForSelector('#modal-evento .fila-atual .fila-bolha', { timeout: 15000 });
+    await p.getByRole('button', { name: /Abrir no WhatsApp/ }).click(); await p.waitForTimeout(800);
+    const aberta = (await p.evaluate(() => window.__abertas)).pop() || '';
+    verificar('X13 lembrete para uma pessoa escolhida dentro do grupo (telefone do Davi)', { telefone: '5541999991002', lembrete: true }, { telefone: telefoneAberto(aberta), lembrete: /Falta pouco para o prazo|prazo/.test(decodeURIComponent(aberta)) });
+    await p.getByRole('button', { name: 'Fechar' }).first().click().catch(() => {});
+    // cartão do grupo no Painel
+    await p.evaluate(() => { location.hash = 'painel'; }); await p.waitForTimeout(1500);
+    await p.locator('#tab-painel .grupo', { hasText: 'Família Souza' }).first().locator('button', { hasText: 'WhatsApp' }).click();
+    await p.waitForSelector('#modal-evento .wa-editor', { timeout: 15000 });
+    verificar('X14 WhatsApp do cartão do grupo no Painel abre a mesma janela', 'Enviar para Família Souza', await p.locator('#me-titulo').textContent());
+    if (erros.length) resultados.push({ cenario: 'X15 erros de página (grupo)', esperado: [], obtido: erros.slice(0, 3), ok: false });
+    await ctx.close();
+  }
 } catch (e) {
   resultados.push({ cenario: 'ERRO NO TESTE', esperado: 'sem exceção', obtido: String((e && e.message) || e).split('\n')[0], ok: false });
 } finally { await browser.close(); }

@@ -2969,7 +2969,8 @@
     const modelo = (tipo) => (tipo === 'lembrete' ? (ultimoPainelDados.mensagemLembrete || LEMBRETE_PADRAO) : tipo === 'contagem' ? st.texto : ultimoPainelDados.mensagemTemplate);
     st.texto = st.tipo === 'contagem' ? '' : modelo(st.tipo);
     // quem recebe: o chamador pode oferecer públicos (ex.: quem confirmou / todos); sem isso, vale a lista recebida
-    const entradasAtuais = () => (st.publico === 'escolher' ? todasPessoas().filter((x) => st.escolhidos.has(x.c.id)) : opc.publicos ? (opc.publicos[st.publico] || []) : opc.entradas);
+    const pessoasDaEscolha = () => opc.pessoasEscolha || todasPessoas(); // no WhatsApp de um grupo, só as pessoas dele
+    const entradasAtuais = () => (st.publico === 'escolher' ? pessoasDaEscolha().filter((x) => st.escolhidos.has(x.c.id)) : opc.publicos ? (opc.publicos[st.publico] || []) : opc.entradas);
     // Prepara a contagem: lê o convite, calcula os dias e desenha a imagem que vai na prévia do link
     const prepararContagem = async () => {
       const C = st.contagem;
@@ -3101,7 +3102,7 @@
         const desenharLista = () => {
           lista.innerHTML = '';
           const q = slugifyLocal(st.busca);
-          const achados = todasPessoas().filter(({ c, g }) => !q || slugifyLocal(c.nome + ' ' + g.nome).indexOf(q) !== -1);
+          const achados = pessoasDaEscolha().filter(({ c, g }) => !q || slugifyLocal(c.nome + ' ' + g.nome).indexOf(q) !== -1);
           achados.slice(0, 300).forEach(({ c, g }) => {
             const id = 'fila-p-' + c.id, ck = h('input', { type: 'checkbox', id }); ck.checked = st.escolhidos.has(c.id);
             ck.addEventListener('change', () => { if (ck.checked) st.escolhidos.add(c.id); else st.escolhidos.delete(c.id); aoEscolher(); });
@@ -3402,8 +3403,7 @@
       const partes = [vao + ' vão', duvida ? duvida + ' não sei' : '', nao ? nao + ' não vão' : '', sem ? sem + ' sem resposta' : ''].filter(Boolean).join(' · ');
       const idsGrupo = g.membros.map((m) => m.id);
       const dest = destinatariosDoGrupo(g);
-      const wa = dest.length === 1 ? h('a', { class: 'btn sm wa', href: linkWhatsapp(dest[0].tel, mensagemPara(g, dest[0].chamar)), target: '_blank', rel: 'noopener', html: ICONES.wa + 'WhatsApp' })
-        : btn('WhatsApp', dest.length ? () => escolherWhatsapp(g, dest) : null, 'sm wa', 'wa');
+      const wa = btn('WhatsApp', dest.length ? () => abrirFilaGrupo(g) : null, 'sm wa', 'wa');
       if (!dest.length) { wa.disabled = true; wa.title = 'Nenhum telefone cadastrado neste grupo'; }
       const alterna = btn(aberto ? 'Fechar' : 'Ver pessoas (' + g.membros.length + ')', () => { if (RS.abertos.has(g.codigo)) RS.abertos.delete(g.codigo); else RS.abertos.add(g.codigo); desenharRespostas(); }, 'sm');
       if (filtrosAtivosRS()) alterna.hidden = true;
@@ -3528,10 +3528,8 @@
     const nomeMsg = dest.length ? dest[0].chamar : g.nome;
     const acoes = h('div', { class: 'grupo-acoes' });
     // WhatsApp: um toque quando há um telefone; escolha quando há vários
-    if (dest.length === 1) {
-      acoes.appendChild(h('a', { class: 'btn sm wa', href: linkWhatsapp(dest[0].tel, mensagemPara(g, dest[0].chamar)), target: '_blank', rel: 'noopener', title: 'Enviar para ' + dest[0].nome, html: ICONES.wa + 'WhatsApp' }));
-    } else if (dest.length > 1) {
-      acoes.appendChild(btn('WhatsApp', () => escolherWhatsapp(g, dest), 'sm wa', 'wa'));
+    if (dest.length) {
+      acoes.appendChild(btn('WhatsApp', () => abrirFilaGrupo(g), 'sm wa', 'wa'));
     } else {
       const b = btn('WhatsApp', null, 'sm wa', 'wa'); b.disabled = true; b.title = 'Nenhum telefone cadastrado neste grupo'; acoes.appendChild(b);
     }
@@ -3594,18 +3592,12 @@
       membros);
   }
 
-  function escolherWhatsapp(g, dest) {
-    montarPassos(0, []);
-    const corpo = corpoDialogo();
-    corpo.appendChild(el('p', 'Para quem enviar o convite de ' + g.nome + '?', 'margin:0 0 12px;color:var(--ink-soft);'));
-    dest.forEach((d) => {
-      corpo.appendChild(h('div', { class: 'copiavel' }, h('div', { class: 't' }, h('b', { text: d.nome }), h('code', { text: d.bruto })),
-        h('a', { class: 'btn sm wa', href: linkWhatsapp(d.tel, mensagemPara(g, d.chamar)), target: '_blank', rel: 'noopener', html: ICONES.wa + 'Enviar', onclick: () => setTimeout(fecharDialogo, 200) })));
-    });
-    montarRodape([{ rotulo: 'Fechar', fn: fecharDialogo }]);
-    abrirDialogo({ titulo: 'Enviar pelo WhatsApp', largura: '480px' });
+  // WhatsApp de um grupo: a mesma janela de envio da pessoa e da fila (convite, lembrete do prazo ou "Faltam X dias",
+  // texto editável). Por padrão uma mensagem para o grupo; em "Escolher pessoas" dá para mandar para alguém específico dele.
+  function abrirFilaGrupo(g) {
+    const pessoas = g.membros.map((c) => ({ c, g }));
+    abrirFilaEnvio({ titulo: 'Enviar para ' + g.nome, entradas: pessoas, pessoasEscolha: pessoas, rotuloLista: g.nome, porGrupoPadrao: true, tipoInicial: 'convite' });
   }
-
   document.getElementById('p-busca').addEventListener('input', desenharGrupos);
 
   // ---- mensagens padrão (convite, lembrete do prazo, faltam X dias) e meta ----
