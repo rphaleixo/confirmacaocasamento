@@ -16,6 +16,15 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_PATH || import.meta.ur
 
 const resultados = [];
 const verificar = (cenario, esperado, obtido) => resultados.push({ cenario, esperado, obtido, ok: JSON.stringify(esperado) === JSON.stringify(obtido) });
+
+// janela de envio em passos: segue com "Continuar" até a confirmação e espera "Ir para o WhatsApp" ficar disponível
+async function irParaConfirmacao(p) {
+  for (let k = 0; k < 4; k++) {
+    if (await p.locator('#me-passos .md-passo.atual', { hasText: 'Confirmação' }).count()) break;
+    await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(300);
+  }
+  await p.waitForFunction(() => { const b = document.querySelector('#me-foot button.prim'); return b && !b.disabled && /^Ir para o WhatsApp/.test(b.textContent); }, null, { timeout: 20000 });
+}
 async function api(metodo, caminho, corpo, slug) {
   const url = BASE + caminho + (slug ? (caminho.includes('?') ? '&' : '?') + 'e=' + slug : '');
   const r = await fetch(url, { method: metodo, headers: { 'content-type': 'application/json', Authorization: AUTH }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -88,11 +97,10 @@ try {
       const previa = await p.locator('#modal-evento .fila-bolha').first().innerHTML();
       verificar('E8 a prévia mostra a mensagem como chega: negrito e campos preenchidos', true, /^<b>Faltam 30 dias<\/b> para o casamento, Carla \(Família Souza\)! Dia 12 de junho de 2027 às 16h00, no Espaço Jardim\. <span class="wa-link">http\S+&amp;faltam=30<\/span>$/.test(previa.trim()));
       if (CAPTURAS) { mkdirSync(CAPTURAS, { recursive: true }); await p.locator('#modal-evento .wa-editor').scrollIntoViewIfNeeded(); await p.screenshot({ path: CAPTURAS + '/editor-mensagem-390.png' }); }
-      await p.getByRole('button', { name: /Iniciar envio/ }).click();
-      await p.waitForSelector('#modal-evento .fila-atual .fila-bolha', { timeout: 20000 });
-      const bolhaEnvio = await p.locator('#modal-evento .fila-atual .fila-bolha').innerHTML();
-      verificar('E9 a tela de envio mostra a formatação', true, bolhaEnvio.startsWith('<b>Faltam 30 dias</b>'));
-      await p.getByRole('button', { name: /Abrir no WhatsApp/ }).click(); await p.waitForTimeout(800);
+      await irParaConfirmacao(p);
+      const bolhaEnvio = await p.locator('#modal-evento .fila-bolha').first().innerHTML();
+      verificar('E9 a confirmação mostra a formatação', true, bolhaEnvio.startsWith('<b>Faltam 30 dias</b>'));
+      await p.locator('#me-foot button.prim', { hasText: /^Ir para o WhatsApp/ }).click(); await p.waitForTimeout(800);
       const aberta = decodeURIComponent((await p.evaluate(() => window.__abertas))[0] || '');
       verificar('E10 o WhatsApp recebe os símbolos de formatação (que ele mesmo transforma) e os campos preenchidos', true, aberta.includes('text=*Faltam 30 dias* para o casamento, Carla (Família Souza)! Dia 12 de junho de 2027 às 16h00, no Espaço Jardim.'));
     } else if (CAPTURAS) { await p.screenshot({ path: CAPTURAS + '/editor-mensagem-1366.png' }); }

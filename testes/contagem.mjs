@@ -15,6 +15,15 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_PATH || import.meta.ur
 
 const resultados = [];
 const verificar = (cenario, esperado, obtido) => resultados.push({ cenario, esperado, obtido, ok: JSON.stringify(esperado) === JSON.stringify(obtido) });
+
+// janela de envio em passos: segue com "Continuar" até a confirmação e espera "Ir para o WhatsApp" ficar disponível
+async function irParaConfirmacao(p) {
+  for (let k = 0; k < 4; k++) {
+    if (await p.locator('#me-passos .md-passo.atual', { hasText: 'Confirmação' }).count()) break;
+    await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(300);
+  }
+  await p.waitForFunction(() => { const b = document.querySelector('#me-foot button.prim'); return b && !b.disabled && /^Ir para o WhatsApp/.test(b.textContent); }, null, { timeout: 20000 });
+}
 async function api(metodo, caminho, corpo, slug, comAuth = true) {
   const url = BASE + caminho + (slug ? (caminho.includes('?') ? '&' : '?') + 'e=' + slug : '');
   const r = await fetch(url, { method: metodo, headers: Object.assign({ 'content-type': 'application/json' }, comAuth ? { Authorization: AUTH } : {}), body: corpo ? JSON.stringify(corpo) : undefined });
@@ -73,27 +82,29 @@ try {
     const cfg = await p.evaluate(() => {
       const img = document.querySelector('#modal-evento .fila-contagem img');
       const marcado = document.querySelector('#modal-evento input[name=fila-tipo]:checked');
-      return { tipo: marcado && marcado.value, larguraImagem: img ? img.naturalWidth : 0, rotulo: (document.querySelector('#modal-evento .fila-contagem .rot') || {}).textContent || '', texto: (document.querySelector('#modal-evento textarea') || {}).value || '',
-        publicos: [...document.querySelectorAll('#modal-evento input[name=fila-publico]')].map((r) => r.parentElement.textContent.trim()), rolagemLateral: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+      return { tipo: marcado && marcado.value, larguraImagem: img ? img.naturalWidth : 0, rotulo: (document.querySelector('#modal-evento .fila-contagem .rot') || {}).textContent || '', texto: (document.querySelector('#modal-evento textarea') || {}).value || '' };
     });
     verificar('P1 (' + largura + ' px) "Avisar quantos dias faltam" abre a fila já no tipo contagem, com a imagem de 30 dias desenhada', { tipo: 'contagem', larguraImagem: 1200, rotulo: true, texto: true }, { tipo: cfg.tipo, larguraImagem: cfg.larguraImagem, rotulo: /Faltam 30 dias/.test(cfg.rotulo), texto: cfg.texto.includes('{faltam}') && cfg.texto.includes('{link}') });
-    verificar('P2 (' + largura + ' px) dá para escolher quem recebe: quem confirmou (1), todos (2) ou pessoas escolhidas, sem rolagem lateral', { publicos: ['Quem confirmou presença (1)', 'Todos os convidados (2)', 'Escolher pessoas'], rolagemLateral: false }, { publicos: cfg.publicos, rolagemLateral: cfg.rolagemLateral });
+    if (largura === 390) {
+      // texto editado e guardado como padrão (passo Mensagem)
+      await p.fill('#modal-evento textarea', 'Oi {nome}! {faltam} pra festa! {link}');
+      await p.locator('label[for=fila-guardar]').click();
+    }
     if (CAPTURAS) { mkdirSync(CAPTURAS, { recursive: true }); await p.screenshot({ path: CAPTURAS + '/fila-contagem-' + largura + '.png', fullPage: false }); }
+    await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(400);
+    const dest = await p.evaluate(() => ({ publicos: [...document.querySelectorAll('#modal-evento input[name=fila-publico]')].map((r) => r.parentElement.textContent.trim()), rolagemLateral: document.documentElement.scrollWidth > document.documentElement.clientWidth }));
+    verificar('P2 (' + largura + ' px) no passo Destinatários dá para escolher quem recebe: quem confirmou (1), todos (2) ou pessoas escolhidas, sem rolagem lateral', { publicos: ['Quem confirmou presença (1)', 'Todos os convidados (2)', 'Escolher pessoas'], rolagemLateral: false }, dest);
 
     if (largura === 390) {
-      // texto editado e guardado como padrão; envio para todos
       await p.locator('#modal-evento label', { hasText: 'Todos os convidados' }).click();
       await p.waitForTimeout(300);
-      await p.fill('#modal-evento textarea', 'Oi {nome}! {faltam} pra festa! {link}');
-      await p.locator('label[for=fila-guardar-cont]').click();
       let subiu = 0; p.on('request', (r) => { if (r.method() === 'POST' && /\/api\/admin\/upload/.test(r.url())) subiu++; });
-      await p.getByRole('button', { name: /Iniciar envio \(1\)/ }).click(); // um grupo = uma mensagem
-      await p.waitForSelector('#modal-evento .fila-atual .fila-bolha', { timeout: 20000 }).catch(() => {});
-      const bolha = (await p.locator('#modal-evento .fila-atual .fila-bolha').first().textContent().catch(() => '')) || '';
+      await irParaConfirmacao(p); // a imagem é guardada ao chegar na confirmação
+      const bolha = (await p.locator('#modal-evento .fila-bolha').first().textContent().catch(() => '')) || '';
+      await p.locator('#me-foot button.prim', { hasText: /^Ir para o WhatsApp/ }).click(); await p.waitForTimeout(1200); // um grupo = uma mensagem
       const guardado = await (await fetch(BASE + '/api/conteudo?e=' + slug, { headers: { Authorization: AUTH } })).json();
-      verificar('P3 ao iniciar, a imagem é enviada e guardada para "30 dias", e o texto vira o padrão', { subiu: 1, imagem: true, padrao: 'Oi {nome}! {faltam} pra festa! {link}' }, { subiu, imagem: /^\/media\/.+\.jpg$/.test(guardado['compartilhar.contagem.30'] || ''), padrao: guardado['config.mensagem_contagem'] });
+      verificar('P3 a imagem é enviada e guardada para "30 dias", e o texto vira o padrão', { subiu: 1, imagem: true, padrao: 'Oi {nome}! {faltam} pra festa! {link}' }, { subiu, imagem: /^\/media\/.+\.jpg$/.test(guardado['compartilhar.contagem.30'] || ''), padrao: guardado['config.mensagem_contagem'] });
       verificar('P4 a mensagem de cada pessoa usa o texto editado, "Faltam 30 dias" e o link com &faltam=30', true, /^Oi \S+! Faltam 30 dias pra festa! http\S+\?c=\w+&faltam=30$/.test(bolha.trim()));
-      await p.getByRole('button', { name: /Abrir no WhatsApp/ }).click(); await p.waitForTimeout(900);
       const aberta = (await p.evaluate(() => window.__abertas))[0] || '';
       verificar('P5 o WhatsApp abre com essa mensagem (o mesmo envio do convite)', true, decodeURIComponent(aberta).includes('Faltam 30 dias pra festa!') && decodeURIComponent(aberta).includes('&faltam=30'));
       const img = await fetch(BASE + guardado['compartilhar.contagem.30']);

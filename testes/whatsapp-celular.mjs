@@ -16,6 +16,15 @@ const { chromium, devices } = createRequire(process.env.PLAYWRIGHT_PATH || impor
 
 const resultados = [];
 const verificar = (cenario, esperado, obtido) => resultados.push({ cenario, esperado, obtido, ok: JSON.stringify(esperado) === JSON.stringify(obtido) });
+
+// janela de envio em passos: segue com "Continuar" até a confirmação e espera "Ir para o WhatsApp" ficar disponível
+async function irParaConfirmacao(p) {
+  for (let k = 0; k < 4; k++) {
+    if (await p.locator('#me-passos .md-passo.atual', { hasText: 'Confirmação' }).count()) break;
+    await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(300);
+  }
+  await p.waitForFunction(() => { const b = document.querySelector('#me-foot button.prim'); return b && !b.disabled && /^Ir para o WhatsApp/.test(b.textContent); }, null, { timeout: 20000 });
+}
 async function api(metodo, caminho, corpo, slug) {
   const url = BASE + caminho + (slug ? (caminho.includes('?') ? '&' : '?') + 'e=' + slug : '');
   const r = await fetch(url, { method: metodo, headers: { 'content-type': 'application/json', Authorization: AUTH }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -43,17 +52,19 @@ async function abrirFila(contexto, metodoGuardado) {
   await p.waitForSelector('#app:not([hidden])'); await p.waitForTimeout(2000);
   await p.evaluate(() => document.getElementById('btn-fila').click());
   await p.waitForSelector('#modal-evento .wa-editor', { timeout: 15000 }); await p.waitForTimeout(400);
+  const passos = await p.locator('#me-passos .md-passo').allTextContents();
+  await irParaConfirmacao(p);
   const tela = await p.evaluate(() => ({
     comoEnviar: [...document.querySelectorAll('#modal-evento .rot')].some((l) => l.textContent === 'Como enviar'),
-    intro: /aplicativo do WhatsApp/.test(document.querySelector('#modal-evento p').textContent),
+    intro: /Volte para este navegador para mandar a próxima/.test((document.querySelector('#modal-evento .fila-volta') || {}).textContent || ''),
   }));
-  await p.getByRole('button', { name: /Iniciar envio/ }).click();
-  await p.waitForSelector('#modal-evento .fila-atual', { timeout: 15000 });
-  await p.getByRole('button', { name: /Abrir no WhatsApp/ }).click(); await p.waitForTimeout(800);
+  await p.locator('#me-foot button.prim', { hasText: /^Ir para o WhatsApp/ }).click(); await p.waitForTimeout(900);
   const aberto = (await p.evaluate(() => window.__aberto))[0] || '';
+  // depois de abrir a primeira, a tela pede para voltar e mandar a próxima
+  const aviso = ((await p.locator('#modal-evento .fila-volta.forte').textContent().catch(() => '')) || '').trim();
   if (CAPTURAS && contexto.userAgent && /iPhone/.test(contexto.userAgent)) { mkdirSync(CAPTURAS, { recursive: true }); }
   await ctx.close();
-  return { tela, aberto, erros };
+  return { tela, aberto, erros, passos, aviso };
 }
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -62,19 +73,22 @@ try {
   const codigo = 'C' + sufixo.toUpperCase();
   await api('POST', '/api/admin/grupos', { nomeGrupo: 'Família Souza', codigo }, slug);
   await api('POST', '/api/admin/convidados', { nome: 'Carla Souza', telefone: '(21) 96667-8444', codigoGrupo: codigo, tipo: 'adulto' }, slug);
+  await api('POST', '/api/admin/grupos', { nomeGrupo: 'Família Lima', codigo: codigo + 'L' }, slug);
+  await api('POST', '/api/admin/convidados', { nome: 'Davi Lima', telefone: '(21) 97777-1212', codigoGrupo: codigo + 'L', tipo: 'adulto' }, slug);
 
   const APARELHOS = [['Android (Pixel 7)', devices['Pixel 7']], ['iPhone 13', devices['iPhone 13']], ['iPad (iPad Pro 11)', devices['iPad Pro 11']]];
   for (const [nome, dev] of APARELHOS) {
     const r = await abrirFila(Object.assign({}, dev), 'web'); // mesmo com "WhatsApp Web" guardado de outro uso, o celular usa o aplicativo
-    verificar('W1 ' + nome + ': sem "Como enviar", a tela explica que abre o aplicativo', { comoEnviar: false, intro: true }, r.tela);
-    verificar('W2 ' + nome + ': o envio abre o aplicativo do WhatsApp (whatsapp://) com telefone e texto', true, /^whatsapp:\/\/send\?phone=5521966678444&text=.+/.test(r.aberto));
+    verificar('W1 ' + nome + ': passos Mensagem › Destinatários › Confirmação; na confirmação, sem "Como enviar" e com o aviso de voltar para o navegador', { passos: ['1. Mensagem', '2. Destinatários', '3. Confirmação'], comoEnviar: false, intro: true }, { passos: r.passos, ...r.tela });
+    verificar('W2 ' + nome + ': "Ir para o WhatsApp" abre o aplicativo (whatsapp://) com telefone e texto', true, /^whatsapp:\/\/send\?phone=55219\d{8}&text=.+/.test(r.aberto));
+    verificar('W2b ' + nome + ': depois do primeiro envio, a tela pede para voltar e mandar a próxima', true, /^Enviou para .+\? Então siga para a próxima\..*volte para este navegador/.test(r.aviso));
     if (r.erros.length) resultados.push({ cenario: 'W3 ' + nome + ': erros de página', esperado: [], obtido: r.erros.slice(0, 3), ok: false });
   }
   const pc = await abrirFila({ viewport: { width: 1366, height: 800 } }, null);
-  verificar('W4 computador: continua a escolha "Como enviar"', { comoEnviar: true, intro: false }, pc.tela);
-  verificar('W5 computador, padrão: abre o WhatsApp Web', true, /^https:\/\/web\.whatsapp\.com\/send\?phone=5521966678444&text=/.test(pc.aberto));
+  verificar('W4 computador: continua a escolha "Como enviar" e o aviso fala em voltar para esta aba', { comoEnviar: true, intro: false, aba: true }, { ...pc.tela, aba: /volte para esta aba/.test(pc.aviso) });
+  verificar('W5 computador, padrão: abre o WhatsApp Web', true, /^https:\/\/web\.whatsapp\.com\/send\?phone=55219\d{8}&text=/.test(pc.aberto));
   const pcApp = await abrirFila({ viewport: { width: 1366, height: 800 } }, 'app');
-  verificar('W6 computador com "Aplicativo do WhatsApp" escolhido: abre o aplicativo', true, /^whatsapp:\/\/send\?phone=5521966678444/.test(pcApp.aberto));
+  verificar('W6 computador com "Aplicativo do WhatsApp" escolhido: abre o aplicativo', true, /^whatsapp:\/\/send\?phone=55219\d{8}/.test(pcApp.aberto));
 } catch (e) {
   resultados.push({ cenario: 'ERRO NO TESTE', esperado: 'sem exceção', obtido: String((e && e.message) || e).split('\n')[0], ok: false });
 } finally { await browser.close(); }

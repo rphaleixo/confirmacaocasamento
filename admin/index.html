@@ -258,7 +258,7 @@
   .fila-quem{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--line);border-radius:10px;max-height:200px;overflow:auto;}
   .fila-quem li{display:flex;gap:10px;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line-soft);font-size:13.5px;} .fila-quem li:first-child{border-top:none;}
   .fila-quem li span{color:var(--ink-soft);font-size:12.5px;text-align:right;} .fila-quem li.mais{color:var(--ink-soft);}
-  .fila-volta{display:grid;gap:4px;background:var(--info-bg);border:1px solid #CFE0F4;border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:14px;line-height:1.45;color:var(--ink);}
+  .fila-volta{display:grid;gap:4px;background:var(--info-bg);border:1px solid #CFE0F4;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--ink);}
   .fila-volta ol{margin:2px 0 0;padding-left:20px;display:grid;gap:2px;} .fila-volta.forte{margin:0 0 12px;border-color:var(--info);}
   .rs-vista{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);}
   .rs-vista button{border:none;background:none;padding:8px 14px;font-size:13px;font-weight:700;color:var(--ink-soft);cursor:pointer;}
@@ -3230,11 +3230,11 @@
           h('dt', { text: 'Quem recebe' }), h('dd', { text: n ? plural(n, 'mensagem', 'mensagens') + (st.semTel.length ? ' · ' + plural(st.semTel.length, 'sem telefone fica de fora', 'sem telefone ficam de fora') : '') : 'Ninguém marcado' })),
         opc.grupoFixo ? h('label', { class: 'rot', text: 'Quem do grupo recebe' }) : vazio(), blocoGrupo,
         n && !opc.grupoFixo ? quem : vazio(),
+        instrucao,
         it0 ? h('div', { class: 'wa-previa-rot', text: 'Como chega no WhatsApp (para ' + it0.nome + ')' }) : vazio(),
         it0 ? h('div', { class: 'fila-bolha', html: whatsappParaHtml(textoDe(it0)) }) : vazio(),
         celular ? vazio() : h('label', { class: 'rot', text: 'Como enviar' }), celular ? vazio() : metodo,
-        celular ? vazio() : h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
-        instrucao);
+        celular ? vazio() : h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }));
       montarRodape([
         { rotulo: '← Voltar', esquerda: true, fn: () => (fixo ? telaMensagem() : telaDestinatarios()) },
         { rotulo: 'Cancelar', fn: fecharDialogo },

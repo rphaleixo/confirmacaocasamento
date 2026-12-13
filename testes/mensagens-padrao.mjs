@@ -16,6 +16,15 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_PATH || import.meta.ur
 
 const resultados = [];
 const verificar = (cenario, esperado, obtido) => resultados.push({ cenario, esperado, obtido, ok: JSON.stringify(esperado) === JSON.stringify(obtido) });
+
+// janela de envio em passos: segue com "Continuar" até a confirmação e espera "Ir para o WhatsApp" ficar disponível
+async function irParaConfirmacao(p) {
+  for (let k = 0; k < 4; k++) {
+    if (await p.locator('#me-passos .md-passo.atual', { hasText: 'Confirmação' }).count()) break;
+    await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(300);
+  }
+  await p.waitForFunction(() => { const b = document.querySelector('#me-foot button.prim'); return b && !b.disabled && /^Ir para o WhatsApp/.test(b.textContent); }, null, { timeout: 20000 });
+}
 async function api(metodo, caminho, corpo, slug) {
   const url = BASE + caminho + (slug ? (caminho.includes('?') ? '&' : '?') + 'e=' + slug : '');
   const r = await fetch(url, { method: metodo, headers: { 'content-type': 'application/json', Authorization: AUTH }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -95,11 +104,11 @@ try {
   await p.waitForSelector('#modal-evento .wa-editor textarea');
   await p.fill('#modal-evento .wa-editor textarea', 'Oi {nome}, sem link');
   await p.locator('label[for=fila-guardar]').click();
-  await p.getByRole('button', { name: /Iniciar envio/ }).click(); await p.waitForTimeout(700);
+  await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(700);
   verificar('M9 o convite só vira padrão com {link} (aviso e nada gravado)', { naTela: true, gravado: false }, { naTela: await p.locator('#modal-evento .wa-editor').isVisible(), gravado: (await guardado())['config.mensagem_template'] === 'Oi {nome}, sem link' });
   await p.fill('#modal-evento .wa-editor textarea', 'Olá {nome}! Seu convite: {link}');
-  await p.getByRole('button', { name: /Iniciar envio/ }).click();
-  await p.waitForSelector('#modal-evento .fila-atual .fila-bolha', { timeout: 15000 });
+  await irParaConfirmacao(p);
+  await p.locator('#me-foot button.prim', { hasText: /^Ir para o WhatsApp/ }).click(); await p.waitForTimeout(1200); // o padrão é guardado ao ir para o WhatsApp
   verificar('M10 "Guardar como padrão do convite" grava no mesmo campo do Painel', 'Olá {nome}! Seu convite: {link}', (await guardado())['config.mensagem_template']);
   await p.close();
   ({ p, erros } = await entrar(ctx, 'painel'));

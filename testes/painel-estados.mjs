@@ -26,6 +26,15 @@ async function api(metodo, caminho, corpo, auth = true) {
 const resultados = [];
 const verificar = (cenario, esperado, obtido) => resultados.push({ cenario, esperado, obtido, ok: JSON.stringify(esperado) === JSON.stringify(obtido) });
 
+// janela de envio em passos: segue com "Continuar" até a confirmação e espera "Ir para o WhatsApp" ficar disponível
+async function irParaConfirmacao(p) {
+  for (let k = 0; k < 4; k++) {
+    if (await p.locator('#me-passos .md-passo.atual', { hasText: 'Confirmação' }).count()) break;
+    await p.locator('#me-foot button', { hasText: /^Continuar/ }).click(); await p.waitForTimeout(300);
+  }
+  await p.waitForFunction(() => { const b = document.querySelector('#me-foot button.prim'); return b && !b.disabled && /^Ir para o WhatsApp/.test(b.textContent); }, null, { timeout: 20000 });
+}
+
 const CHAVES_PUBLICAR = ['hero.noiva', 'hero.noivo', 'hero.data_iso'];
 const originais = {};
 const sufixo = Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -140,9 +149,8 @@ try {
   await page.reload(); // o script de preparação acima só vale depois de uma carga completa da página
   await page.waitForSelector('#rs-lembrar', { state: 'attached' }); await page.waitForTimeout(1500);
   await page.evaluate(() => document.getElementById('rs-lembrar').click());
-  await page.getByRole('button', { name: /Iniciar envio/ }).click();
-  await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /Abrir no WhatsApp e ir para o próximo/ }).dblclick();
+  await irParaConfirmacao(page);
+  await page.locator('#me-foot button.prim', { hasText: /^Ir para o WhatsApp/ }).dblclick(); // a confirmação já abre a primeira mensagem
   await page.waitForTimeout(1500);
   const abertas = await page.evaluate(() => window.__abertas.length);
   const cabecalho = (await page.locator('.hint', { hasText: /^Mensagem \d+ de/ }).first().textContent().catch(() => '')) || '';
