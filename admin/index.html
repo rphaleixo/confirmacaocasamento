@@ -1128,7 +1128,7 @@
   <!-- ===== EVENTO: CONVIDADOS ===== -->
   <section id="tab-respostas" class="tab">
     <div class="pag-head"><div><h2>Respostas dos convidados</h2><p>Veja quem respondeu, filtre por situação e corrija a resposta de qualquer pessoa com um toque. Marque várias pessoas para mudar de uma vez.</p></div>
-      <div class="acoes"><button class="btn prim" id="rs-lembrar" type="button" title="Monta uma fila de WhatsApp com quem ainda não respondeu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Lembrar quem não respondeu</button><button class="btn" id="rs-csv" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar a lista filtrada</button></div></div>
+      <div class="acoes"><button class="btn prim" id="rs-lembrar" type="button" title="Monta uma fila de WhatsApp com quem ainda não respondeu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Lembrar quem não respondeu</button><button class="btn" id="rs-contagem" type="button" title="Monta uma fila de WhatsApp com a contagem regressiva e uma imagem com os dias que faltam"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Avisar quantos dias faltam</button><button class="btn" id="rs-csv" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar a lista filtrada</button></div></div>
     <div class="filtros" id="rs-resumo" style="margin-bottom:12px;"></div>
     <div class="ferramentas" id="rs-ferramentas"></div>
     <div class="rs-bulk" id="rs-bulk" hidden></div>
@@ -2786,6 +2786,18 @@
   //  FILA DE ENVIO PELO WHATSAPP: uma janela, um destinatário de cada vez, "enviar e ir para o próximo"
   // =====================================================================
   const LEMBRETE_PADRAO = 'Oi {nome}! Falta pouco para o prazo de confirmação ({prazo}). Confirme sua presença por este link: {link}';
+  // Contagem regressiva ("Faltam 30 dias"): texto padrão, que o anfitrião pode mudar. {faltam} vira "Faltam 30 dias" / "Falta 1 dia".
+  function contagemPadrao(aniv, dias) {
+    const destino = aniv ? 'a festa' : 'o nosso casamento';
+    return dias === 0 ? 'Oi {nome}! É hoje! Estamos esperando você ' + (aniv ? 'na festa' : 'no nosso casamento') + ' 💛 Veja o convite: {link}'
+      : 'Oi {nome}! {faltam} para ' + destino + ' 💛 Veja o convite e os detalhes: {link}';
+  }
+  // dias de calendário de hoje (horário de Brasília) até a data do evento; null sem data
+  function diasAteEvento(iso) {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null;
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).split('-').map(Number);
+    return Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(hoje[0], hoje[1] - 1, hoje[2])) / 86400000);
+  }
   const lerLS = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch (e) { return pad; } };
   const gravarLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* segue sem lembrar */ } };
   const logFila = () => { try { return JSON.parse(lerLS('fila-envio:' + (eventoAtual || ''), '{}')); } catch (e) { return {}; } };
@@ -2833,20 +2845,63 @@
     const st = {
       fase: 'config', tipo: opc.tipoInicial || 'convite', porGrupo: !!opc.porGrupoPadrao, incluirRecentes: false, guardarLembrete: false,
       texto: '', itens: [], semTel: [], i: 0, estado: {},
+      // contagem regressiva: dias, conteúdo do evento, desenho da imagem (canvas) e o endereço da prévia
+      contagem: { carregando: false, dias: null, conteudo: null, canvas: null, previa: '', erro: '', textoEditado: false, guardar: false, preparando: false },
+      publico: opc.publicoPadrao || 'vao',
     };
     // Fases da fila: config → envio → fim (ou fechada, a qualquer momento). Cada item: pendente → enviado | pulado.
     // "avancando" vale durante a pausa de meio segundo depois de abrir o WhatsApp: clique repetido (duplo ou em outro botão)
     // ali reabriria a mesma pessoa e pularia o próximo da fila, então é ignorado.
     let avancando = false;
-    const modelo = (tipo) => (tipo === 'lembrete' ? (ultimoPainelDados.mensagemLembrete || LEMBRETE_PADRAO) : ultimoPainelDados.mensagemTemplate);
-    st.texto = modelo(st.tipo);
+    const modelo = (tipo) => (tipo === 'lembrete' ? (ultimoPainelDados.mensagemLembrete || LEMBRETE_PADRAO) : tipo === 'contagem' ? st.texto : ultimoPainelDados.mensagemTemplate);
+    st.texto = st.tipo === 'contagem' ? '' : modelo(st.tipo);
+    // quem recebe: o chamador pode oferecer públicos (ex.: quem confirmou / todos); sem isso, vale a lista recebida
+    const entradasAtuais = () => (opc.publicos ? (opc.publicos[st.publico] || []) : opc.entradas);
+    // Prepara a contagem: lê o convite, calcula os dias e desenha a imagem que vai na prévia do link
+    const prepararContagem = async () => {
+      const C = st.contagem;
+      C.carregando = true; C.erro = ''; telaConfig();
+      const d = C.conteudo || await api('/api/conteudo');
+      if (!d || d.erro) { C.carregando = false; C.erro = (d && d.erro) || 'Não consegui ler o convite agora.'; telaConfig(); return; }
+      C.conteudo = d; C.dias = diasAteEvento(d['hero.data_iso']);
+      if (!C.textoEditado) st.texto = String(d['config.mensagem_contagem'] || '').trim() || contagemPadrao(d._tipo === 'aniversario', C.dias);
+      if (C.dias !== null && C.dias >= 0) {
+        try {
+          const r = await window.COMPARTILHAR.desenharContagem(Object.assign(opCompartilhar(d), { dias: C.dias }));
+          C.canvas = r.canvas;
+          const blob = await window.COMPARTILHAR.paraJpeg(r.canvas);
+          if (C.previa) URL.revokeObjectURL(C.previa);
+          C.previa = blob ? URL.createObjectURL(blob) : '';
+        } catch (e) { C.erro = 'Não consegui desenhar a imagem agora.'; }
+      }
+      C.carregando = false;
+      if (st.fase === 'config' && st.tipo === 'contagem') telaConfig();
+    };
+    // Guarda a imagem da contagem para este número de dias (o link "&faltam=N" mostra esta imagem na prévia do WhatsApp)
+    const guardarImagemContagem = async () => {
+      const C = st.contagem;
+      const blob = C.canvas ? await window.COMPARTILHAR.paraJpeg(C.canvas) : null;
+      if (!blob) return 'Não consegui preparar a imagem.';
+      const up = await enviarImagemCompartilhar(blob);
+      if (!up || up.erro || !up.url) return (up && up.erro) || 'Não consegui enviar a imagem.';
+      const extras = { ['compartilhar.contagem.' + C.dias]: up.url };
+      if (C.guardar) extras['config.mensagem_contagem'] = st.texto;
+      const r = await api('/api/admin/conteudo', 'POST', extras);
+      return r.erro || '';
+    };
     const montar = () => {
-      const r = montarItensFila(opc.entradas, { porGrupo: st.porGrupo, tipo: st.tipo, preferirSemResposta: !!opc.preferirSemResposta });
+      const r = montarItensFila(entradasAtuais(), { porGrupo: st.porGrupo, tipo: st.tipo, preferirSemResposta: !!opc.preferirSemResposta });
       st.semTel = r.semTel;
       st.itens = r.itens.filter((it) => st.incluirRecentes || !recenteFila(it.chave));
       st.recentes = r.itens.length - st.itens.length;
     };
-    const textoDe = (it) => preencherMensagem(st.texto, it.chamar, linkConvite(it.g.codigo));
+    // na contagem, o link leva &faltam=N (é ele que faz a prévia mostrar a imagem "Faltam N dias") e {faltam}/{dias} viram texto
+    const linkDe = (it) => linkConvite(it.g.codigo) + (st.tipo === 'contagem' && st.contagem.dias !== null ? '&faltam=' + st.contagem.dias : '');
+    const textoDe = (it) => {
+      let t = st.texto;
+      if (st.tipo === 'contagem') { const d = st.contagem.dias; t = t.split('{faltam}').join(window.COMPARTILHAR.fraseContagem(d).texto).split('{dias}').join(String(d)); }
+      return preencherMensagem(t, it.chamar, linkDe(it));
+    };
     const foco = () => setTimeout(() => { const b = document.querySelector('#me-foot .prim'); if (b) b.focus(); }, 40);
 
     const telaConfig = () => {
@@ -2854,14 +2909,14 @@
       montarPassos(0, []); dlgEvento.dataset.fixo = '1';
       const corpo = corpoDialogo(); corpo.classList.add('fila-cfg');
       const tipos = h('div', { class: 'fila-opcoes' });
-      [['convite', 'Convite'], ['lembrete', 'Lembrete']].forEach(([v, r]) => {
+      [['convite', 'Convite'], ['lembrete', 'Lembrete do prazo'], ['contagem', 'Faltam X dias']].forEach(([v, r]) => {
         const rad = h('input', { type: 'radio', name: 'fila-tipo', value: v }); rad.checked = st.tipo === v;
         const lab = h('label', { class: st.tipo === v ? 'on' : '' }, rad, r);
-        rad.addEventListener('change', () => { st.tipo = v; st.texto = modelo(v); telaConfig(); });
+        rad.addEventListener('change', () => { st.tipo = v; if (v === 'contagem') { st.texto = ''; prepararContagem(); return; } st.texto = modelo(v); telaConfig(); });
         tipos.appendChild(lab);
       });
       const ta = h('textarea', { 'aria-label': 'Texto da mensagem' }); ta.value = st.texto;
-      ta.addEventListener('input', () => { st.texto = ta.value; atualizarResumo(); });
+      ta.addEventListener('input', () => { st.texto = ta.value; if (st.tipo === 'contagem') st.contagem.textoEditado = true; atualizarResumo(); });
       const grupoChk = h('input', { type: 'checkbox', id: 'fila-por-grupo' }); grupoChk.checked = st.porGrupo;
       grupoChk.addEventListener('change', () => { st.porGrupo = grupoChk.checked; telaConfig(); });
       const recChk = h('input', { type: 'checkbox', id: 'fila-recentes' }); recChk.checked = st.incluirRecentes;
@@ -2882,18 +2937,53 @@
         if (st.semTel.length) partes.push(plural(st.semTel.length, 'sem telefone', 'sem telefone') + ': ' + st.semTel.slice(0, 4).join(', ') + (st.semTel.length > 4 ? '…' : ''));
         resumo.textContent = partes.join(' · ');
       };
+      // bloco da contagem: a imagem que vai na prévia do link, ou o motivo de não dar para enviar
+      const C = st.contagem, contagem = st.tipo === 'contagem';
+      const blocoContagem = h('div', { class: 'fila-contagem', style: 'margin-top:12px;' });
+      if (contagem) {
+        if (C.carregando) blocoContagem.appendChild(h('div', { class: 'carregando', role: 'status', text: 'Preparando a imagem…' }));
+        else if (C.erro) blocoContagem.appendChild(h('div', { class: 'erro-campo', role: 'alert', text: C.erro }));
+        else if (C.dias === null) blocoContagem.appendChild(h('div', { class: 'aviso-midia', role: 'alert', text: 'Defina o dia do evento (Capa › Dia e hora) para enviar a contagem.' }));
+        else if (C.dias < 0) blocoContagem.appendChild(h('div', { class: 'aviso-midia', role: 'alert', text: 'A data do evento já passou.' }));
+        else if (C.previa) blocoContagem.append(
+          h('label', { class: 'rot', text: 'Imagem que vai com o link: ' + window.COMPARTILHAR.fraseContagem(C.dias).texto }),
+          h('img', { src: C.previa, alt: 'Imagem do lembrete: ' + window.COMPARTILHAR.fraseContagem(C.dias).texto, style: 'display:block;width:100%;max-width:520px;aspect-ratio:1200/630;height:auto;border-radius:10px;border:1px solid var(--line);' }),
+          h('div', { class: 'dica-campo', text: 'Aparece na prévia do link, no WhatsApp. Usa as cores, as letras e a foto do convite. O número de dias é o de hoje.' }));
+      }
+      const guardarContChk = h('input', { type: 'checkbox', id: 'fila-guardar-cont' }); guardarContChk.checked = C.guardar;
+      guardarContChk.addEventListener('change', () => { C.guardar = guardarContChk.checked; });
+      // públicos oferecidos pelo chamador (ex.: "Avisar quantos dias faltam")
+      const publicos = h('div', { class: 'fila-opcoes' });
+      if (opc.publicos) [['vao', 'Quem confirmou presença'], ['todos', 'Todos os convidados']].forEach(([v, r]) => {
+        const rad = h('input', { type: 'radio', name: 'fila-publico', value: v }); rad.checked = st.publico === v;
+        rad.addEventListener('change', () => { st.publico = v; telaConfig(); });
+        publicos.appendChild(h('label', { class: st.publico === v ? 'on' : '' }, rad, r + ' (' + (opc.publicos[v] || []).length + ')'));
+      });
       corpo.append(
         h('p', { style: 'margin:0 0 4px;color:var(--ink-soft);font-size:13.5px;', text: 'Cada envio abre o WhatsApp com a mensagem pronta para a pessoa. Você aperta enviar lá, volta para cá e segue para o próximo, sem abrir uma aba nova a cada vez.' }),
         h('label', { class: 'rot', text: 'Tipo de mensagem' }), tipos,
-        h('label', { class: 'rot', text: 'Texto (use {nome}, {link} e {prazo})' }), ta,
+        opc.publicos ? h('label', { class: 'rot', text: 'Quem recebe' }) : document.createTextNode(''), opc.publicos ? publicos : document.createTextNode(''),
+        blocoContagem,
+        h('label', { class: 'rot', text: contagem ? 'Texto (use {nome}, {link} e {faltam}, que vira "' + (C.dias !== null && C.dias >= 0 ? window.COMPARTILHAR.fraseContagem(C.dias).texto : 'Faltam 30 dias') + '")' : 'Texto (use {nome}, {link} e {prazo})' }), ta,
         st.tipo === 'lembrete' ? h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, 'Guardar este texto como o lembrete padrão') : document.createTextNode(''),
+        contagem ? h('label', { class: 'check', for: 'fila-guardar-cont', style: 'margin-top:6px;' }, guardarContChk, 'Guardar este texto como o padrão da contagem') : document.createTextNode(''),
         h('label', { class: 'rot', text: 'Como enviar' }), metodo,
         h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
         h('label', { class: 'check', for: 'fila-por-grupo', style: 'margin-top:12px;' }, grupoChk, 'Uma mensagem por grupo (para uma pessoa de cada grupo)'),
         h('label', { class: 'check', for: 'fila-recentes' }, recChk, 'Incluir quem já recebeu nas últimas 24 horas'),
         resumo);
       atualizarResumo();
-      montarRodape([{ rotulo: 'Cancelar', fn: fecharDialogo }, { rotulo: st.itens.length ? 'Iniciar envio (' + st.itens.length + ')' : 'Nada para enviar', prim: true, desativado: !st.itens.length, fn: async () => {
+      const contagemPronta = !contagem || (!C.carregando && !C.erro && C.dias !== null && C.dias >= 0 && !!C.canvas);
+      montarRodape([{ rotulo: 'Cancelar', fn: fecharDialogo }, { rotulo: C.preparando ? 'Preparando…' : st.itens.length ? 'Iniciar envio (' + st.itens.length + ')' : 'Nada para enviar', prim: true, desativado: !st.itens.length || !contagemPronta || C.preparando, fn: async () => {
+        if (contagem) {
+          // a imagem precisa estar guardada antes do primeiro link sair (senão a prévia mostra a imagem normal do convite)
+          if (C.preparando) return;
+          C.preparando = true; telaConfig();
+          const erro = await guardarImagemContagem();
+          C.preparando = false;
+          if (erro) { toast(erro, 'err'); telaConfig(); return; }
+          if (C.guardar) toast('Texto padrão da contagem guardado');
+        }
         if (st.tipo === 'lembrete' && st.guardarLembrete) { const d = await api('/api/admin/conteudo', 'POST', { 'config.mensagem_lembrete': st.texto }); if (!d.erro) { ultimoPainelDados.mensagemLembrete = st.texto; toast('Lembrete padrão guardado'); } }
         st.fase = 'envio'; st.i = 0; st.estado = {}; telaEnvio();
       } }]);
@@ -2946,8 +3036,8 @@
         h('p', { style: 'text-align:center;color:var(--ink-soft);margin:0;', text: plural(env, 'mensagem aberta no WhatsApp', 'mensagens abertas no WhatsApp') + (pul ? ' · ' + plural(pul, 'pulada', 'puladas') : '') + '. Quem recebeu fica fora das próximas filas por 24 horas.' }));
       montarRodape([{ rotulo: 'Fechar', prim: true, fn: fecharDialogo }]);
     };
-    abrirDialogo({ titulo: opc.titulo || 'Enviar pelo WhatsApp', largura: '560px', aoFechar: () => { st.fase = 'fechada'; delete dlgEvento.dataset.fixo; carregarPainel(); } });
-    telaConfig();
+    abrirDialogo({ titulo: opc.titulo || 'Enviar pelo WhatsApp', largura: '560px', aoFechar: () => { st.fase = 'fechada'; if (st.contagem.previa) URL.revokeObjectURL(st.contagem.previa); delete dlgEvento.dataset.fixo; carregarPainel(); } });
+    if (st.tipo === 'contagem') prepararContagem(); else telaConfig();
   }
 
   function gruposVisiveisPainel() {
@@ -3173,6 +3263,15 @@
     const entradas = todasPessoas().filter((x) => passaFiltroRS(x, true) && !x.c.resposta);
     if (!entradas.length) { toast('Todo mundo dessa lista já respondeu.'); return; }
     abrirFilaEnvio({ titulo: 'Lembrete: quem ainda não respondeu', entradas, porGrupoPadrao: true, tipoInicial: 'lembrete', preferirSemResposta: true });
+  });
+
+  // Contagem regressiva: por padrão para quem confirmou presença (dá para trocar para todos na própria janela)
+  document.getElementById('rs-contagem').addEventListener('click', () => {
+    if (!ultimoPainelDados) return;
+    const todos = todasPessoas();
+    if (!todos.length) { toast('Cadastre convidados para enviar a contagem.', 'err'); return; }
+    const vao = todos.filter((x) => x.c.resposta === 'sim');
+    abrirFilaEnvio({ titulo: 'Avisar quantos dias faltam', tipoInicial: 'contagem', porGrupoPadrao: true, publicos: { vao, todos }, publicoPadrao: vao.length ? 'vao' : 'todos' });
   });
 
   function aplicarFiltro(id) { filtroPainel = id; desenharFiltrosPainel(); desenharGrupos(); document.getElementById('p-filtros').scrollIntoView({ behavior: 'smooth', block: 'start' }); }

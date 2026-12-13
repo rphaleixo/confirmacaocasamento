@@ -20,8 +20,21 @@ function urlAbsoluta(valor, origem) {
   return /^https:\/\//i.test(v) ? v : '';
 }
 
+// Frase da contagem regressiva no título do link. Mesma regra do desenho da imagem (compartilhar.js, fraseContagem).
+export function fraseContagem(dias) {
+  const d = Math.max(0, Math.floor(Number(dias) || 0));
+  return d === 0 ? 'É hoje!' : d === 1 ? 'Falta 1 dia' : 'Faltam ' + d + ' dias';
+}
+// ?faltam=N no link do convite: só aceita um número inteiro de 0 a 1000 (qualquer outra coisa é ignorada)
+export function diasDoLink(valor) {
+  const v = String(valor == null ? '' : valor).trim();
+  return /^\d{1,4}$/.test(v) && Number(v) <= 1000 ? Number(v) : null;
+}
+
 // completo = false: link sem código de convite. A prévia não leva data nem a imagem gerada (que pode trazer a data).
-export async function dadosDeCompartilhamento(db, evento, origem, completo = true) {
+// faltam = número de dias do lembrete "Faltam X dias" (link enviado pela fila do painel com &faltam=X): com a imagem
+// gerada para esse número, a prévia do link mostra a contagem. Sem a imagem guardada, segue a prévia normal do convite.
+export async function dadosDeCompartilhamento(db, evento, origem, completo = true, faltam = null) {
   const marcas = CHAVES.map(() => '?').join(',');
   const { results } = await db.prepare(`SELECT chave, valor FROM conteudo WHERE evento_id = ? AND chave IN (${marcas})`).bind(evento.id, ...CHAVES).all();
   const c = {};
@@ -38,6 +51,14 @@ export async function dadosDeCompartilhamento(db, evento, origem, completo = tru
 
   const propria = completo ? urlAbsoluta(c['compartilhar.imagem_propria'], origem) : '';
   const gerada = completo ? urlAbsoluta(c['compartilhar.imagem_url'], origem) : '';
+  if (completo && faltam !== null) {
+    const row = await db.prepare('SELECT valor FROM conteudo WHERE evento_id = ? AND chave = ?').bind(evento.id, 'compartilhar.contagem.' + faltam).first();
+    const imgContagem = row ? urlAbsoluta(row.valor, origem) : '';
+    if (imgContagem) {
+      const frase = fraseContagem(faltam);
+      return { titulo: frase + ' · ' + titulo, descricao: (data ? data + ' · ' : '') + 'Abra o convite e veja os detalhes', imagem: imgContagem, tamanhoConhecido: true, nomeSite: limpo(evento.nome) || titulo, alt: frase + ' para ' + (nomes || titulo) };
+    }
+  }
   const imagem = propria || gerada || origem + IMAGEM_PADRAO;
   return { titulo, descricao, imagem, tamanhoConhecido: !propria, nomeSite: limpo(evento.nome) || titulo, alt: 'Convite: ' + (nomes || titulo) };
 }

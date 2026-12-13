@@ -1,7 +1,7 @@
 // Imagem de compartilhamento (miniatura do link no WhatsApp, Instagram, iMessage…), 1200 × 630.
 // Desenhada no navegador com <canvas> a partir das cores, fontes, nomes, data e foto do evento,
 // usada pelo painel do anfitrião. O resultado vai para o armazenamento do site e vira o og:image.
-// API: window.COMPARTILHAR = { ESTILOS, LARGURA, ALTURA, desenhar(op), assinatura(op), paraJpeg(canvas), fonteCarregada(f) }
+// API: window.COMPARTILHAR = { ESTILOS, LARGURA, ALTURA, desenhar(op), desenharContagem(op + dias), fraseContagem(dias), assinatura(op), paraJpeg(canvas), fonteCarregada(f) }
 (function () {
   'use strict';
   var W = 1200, H = 630;
@@ -360,6 +360,76 @@
     });
   }
 
+  // ---------- contagem regressiva ("Faltam 30 dias") ----------
+  // Frase da contagem: a mesma regra vale no servidor (functions/_compartilhar.js, fraseContagem) para o título do link.
+  function fraseContagem(dias) {
+    var d = Math.max(0, Math.floor(Number(dias) || 0));
+    if (d === 0) return { topo: 'CHEGOU O DIA', numero: '', unidade: 'É HOJE!', texto: 'É hoje!' };
+    if (d === 1) return { topo: 'FALTA', numero: '1', unidade: 'DIA', texto: 'Falta 1 dia' };
+    return { topo: 'FALTAM', numero: String(d), unidade: 'DIAS', texto: 'Faltam ' + d + ' dias' };
+  }
+  // op: os mesmos campos de desenhar(op) + dias (número de dias até o evento). Imagem 1200 x 630 para a prévia do link.
+  function desenharContagem(op) {
+    op = op || {};
+    var CAT = window.FONTES_CATALOGO;
+    var fT = op.fonteTitulo, fX = op.fonteTexto, fr = fraseContagem(op.dias);
+    var amostra = textoAmostra(op) + fr.topo + fr.numero + fr.unidade + '0123456789';
+    return Promise.all([garantirFonte(fT, amostra), garantirFonte(fX, amostra), carregarImagem(op.foto)]).then(function (r) {
+      var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      var fam = { titulo: fT && CAT ? CAT.familia(fT) : "'Cormorant Garamond',serif", texto: fX && CAT ? CAT.familia(fX) : "'Inter',sans-serif", estilo: fT ? fT.estiloTitulo : 'italic' };
+      var P = paleta(op), foto = r[2];
+      ctx.textBaseline = 'alphabetic';
+      // fundo: a foto da capa escurecida, ou um degradê com as cores do convite
+      if (foto) cobrir(ctx, foto, 0, 0, W, H);
+      else { fundoDegrade(ctx, P.sec, P.prim, 0.6); brilhoSuave(ctx, W * 0.78, H * 0.18, 520, P.dest, 0.24); brilhoSuave(ctx, W * 0.12, H * 0.92, 460, '#ffffff', 0.10); }
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, rgba(P.prim, foto ? 0.55 : 0.18)); g.addColorStop(1, rgba(P.prim, foto ? 0.9 : 0.55));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      var v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.38)');
+      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      var cx = W / 2, cy = 240, raio = 140;
+      brilhos(ctx, semente('cont' + op.nome1), '#ffffff', 22, { x: cx - raio - 30, y: cy - raio - 30, w: (raio + 30) * 2, h: 420 });
+      if (op.tipo === 'aniversario') confete(ctx, { x: 40, y: 40, w: W - 80, h: H - 80 }, [P.dest, '#ffffff', P.sec], semente(op.nome1 + 'cc'), 40);
+      ctx.strokeStyle = rgba(P.dest, 0.95); ctx.lineWidth = 2.5; ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.strokeStyle = rgba(P.dest, 0.45); ctx.lineWidth = 1; ctx.strokeRect(40, 40, W - 80, H - 80);
+      cantos(ctx, 28, 28, W - 56, H - 56, rgba(P.dest, 0.95));
+      // medalhão com o número de dias, marcado como um relógio
+      ctx.beginPath(); ctx.arc(cx, cy, raio, 0, 6.283); ctx.fillStyle = rgba(P.prim, 0.62); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = P.dest; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, raio - 12, 0, 6.283); ctx.lineWidth = 1; ctx.strokeStyle = rgba(P.dest, 0.5); ctx.stroke();
+      for (var i = 0; i < 60; i++) {
+        var a = i / 60 * 6.283, longo = i % 5 === 0, r1 = raio + 8, r2 = raio + (longo ? 20 : 14);
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        ctx.strokeStyle = rgba(P.dest, longo ? 0.95 : 0.5); ctx.lineWidth = longo ? 2.2 : 1.2; ctx.stroke();
+      }
+      ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 10;
+      ctx.fillStyle = P.dest; ctx.font = '600 22px ' + fam.texto;
+      espacado(ctx, fr.topo, cx, cy - 74, 4, 'centro');
+      if (fr.numero) {
+        // o número ocupa a faixa entre "FALTAM" e "DIAS" pelas medidas reais do desenho (algumas fontes descem os algarismos)
+        // número na fonte do texto: em fontes de título elegantes o "1" costuma parecer um "I" romano ("I2 dias")
+        var fonteNum = function (t) { return '700 ' + t + 'px ' + fam.texto; };
+        var tn = ajustar(ctx, fr.numero, fonteNum, raio * 1.45, 124, 50), topoFaixa = cy - 50, baseFaixa = cy + 54, mt;
+        for (; tn > 50; tn -= 4) { ctx.font = fonteNum(tn); mt = ctx.measureText(fr.numero); if ((mt.actualBoundingBoxAscent || tn * 0.7) + (mt.actualBoundingBoxDescent || 0) <= baseFaixa - topoFaixa) break; }
+        ctx.font = fonteNum(tn); mt = ctx.measureText(fr.numero);
+        var sobe = mt.actualBoundingBoxAscent || tn * 0.7, desce = mt.actualBoundingBoxDescent || 0;
+        ctx.fillStyle = '#ffffff'; ctx.fillText(fr.numero, cx, (topoFaixa + baseFaixa) / 2 + (sobe - desce) / 2);
+        ctx.fillStyle = P.dest; ctx.font = '600 24px ' + fam.texto; espacado(ctx, fr.unidade, cx, cy + 92, 6, 'centro');
+      } else {
+        var th = ajustar(ctx, fr.unidade, function (t) { return fam.estilo + ' 600 ' + t + 'px ' + fam.titulo; }, raio * 1.6, 84, 40);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(fr.unidade, cx, cy + th * 0.4);
+      }
+      ctx.shadowBlur = 16; ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      nomesLinha(ctx, op, cx, 462, 980, 62, 34, '#ffffff', P.dest, fam);
+      ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      dataLinha(ctx, op, cx, 506, '#ffffff', fam, 22);
+      ctx.shadowBlur = 0;
+      pilula(ctx, cx, 556, 'TOQUE PARA VER O CONVITE', fam, rgba(P.dest, 0.95), '#ffffff', rgba(P.prim, 0.45));
+      return { canvas: canvas, fontesOk: r[0] && r[1] };
+    });
+  }
+
   // texto curto que identifica tudo o que muda o desenho (serve para saber se a imagem guardada ficou velha)
   function assinatura(op) {
     var c = op.cores || {};
@@ -382,5 +452,5 @@
     });
   }
 
-  window.COMPARTILHAR = { ESTILOS: ESTILOS, LARGURA: W, ALTURA: H, desenhar: desenhar, assinatura: assinatura, paraJpeg: paraJpeg, fonteCarregada: fonteCarregada };
+  window.COMPARTILHAR = { ESTILOS: ESTILOS, LARGURA: W, ALTURA: H, desenhar: desenhar, desenharContagem: desenharContagem, fraseContagem: fraseContagem, assinatura: assinatura, paraJpeg: paraJpeg, fonteCarregada: fonteCarregada };
 })();

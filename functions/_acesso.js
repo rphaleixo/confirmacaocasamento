@@ -7,7 +7,7 @@
 import { identificarAdmin } from './_lib.js';
 
 // o que não sai do servidor sem acesso completo
-export const CHAVE_RESTRITA = /^(hero\.(data_iso|data_display|horario_display)|mapa\.|presentes\.|presente_teaser\.|compartilhar\.data_texto$)/;
+export const CHAVE_RESTRITA = /^(hero\.(data_iso|data_display|horario_display)|mapa\.|presentes\.|presente_teaser\.|compartilhar\.data_texto$|compartilhar\.contagem\.)/; // a imagem da contagem traz a data
 
 export async function codigoValido(db, eventoId, codigo) {
   const c = String(codigo || '').trim().toUpperCase();

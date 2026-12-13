@@ -1,4 +1,4 @@
-import { dadosDeCompartilhamento, tagsDeCompartilhamento } from '../_compartilhar.js';
+import { dadosDeCompartilhamento, tagsDeCompartilhamento, diasDoLink } from '../_compartilhar.js';
 import { paginaEmBreve } from '../_embreve.js';
 import { acessoCompleto } from '../_acesso.js';
 
@@ -46,7 +46,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   try {
     const { results: cfg } = await env.DB.prepare("SELECT chave, valor FROM conteudo WHERE evento_id = ? AND chave = 'rsvp.modo'").bind(evento.id).all();
     const completo = await acessoCompleto(request, env, evento, Object.fromEntries(cfg.map((r) => [r.chave, r.valor])));
-    const d = await dadosDeCompartilhamento(env.DB, evento, url.origin, completo);
+    const d = await dadosDeCompartilhamento(env.DB, evento, url.origin, completo, diasDoLink(url.searchParams.get('faltam')));
     const tags = tagsDeCompartilhamento(d);
     const saida = new HTMLRewriter()
       .on('head', { element(el) { el.prepend(tags, { html: true }); } })
