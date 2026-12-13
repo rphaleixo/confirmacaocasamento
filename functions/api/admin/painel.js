@@ -24,7 +24,7 @@ export async function onRequestGet({ request, env }) {
     .all();
 
   const config = await db
-    .prepare("SELECT chave, valor FROM conteudo WHERE evento_id = ? AND chave IN ('config.meta_convidados', 'config.mensagem_template', 'config.mensagem_lembrete')")
+    .prepare("SELECT chave, valor FROM conteudo WHERE evento_id = ? AND chave IN ('config.meta_convidados', 'config.mensagem_template', 'config.mensagem_lembrete', 'config.mensagem_contagem')")
     .bind(evento.id)
     .all();
   const configMap = {};
@@ -43,6 +43,7 @@ export async function onRequestGet({ request, env }) {
     metaConvidados,
     mensagemTemplate,
     mensagemLembrete: configMap['config.mensagem_lembrete'] || '',
+    mensagemContagem: configMap['config.mensagem_contagem'] || '', // vazio = texto sugerido pelo painel
     totalCadastrados,
     totalConfirmados,
     adultosConfirmados,

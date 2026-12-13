@@ -36,7 +36,7 @@ async function entrar(ctx) {
   await ctx.addInitScript(() => { window.__abertas = []; const o = window.open; window.open = function (u) { if (/whatsapp/.test(String(u))) { window.__abertas.push(String(u)); return { focus() {} }; } return o.apply(window, arguments); }; });
   const p = await ctx.newPage();
   const erros = []; p.on('pageerror', (e) => erros.push(e.message));
-  await p.goto(BASE + '/admin/?e=' + slug + '#convidados');
+  await p.goto(BASE + '/admin/?e=' + slug + '#respostas');
   await p.evaluate((s) => localStorage.setItem('rsvp-assist-visto:' + s, '1'), slug);
   await p.fill('#loginUsuario', USER); await p.fill('#loginSenha', PASS); await p.click('#loginBtn');
   await p.waitForSelector('#app:not([hidden])'); await p.waitForTimeout(2000);

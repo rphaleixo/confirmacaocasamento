@@ -227,6 +227,12 @@
   .fila-cfg textarea{width:100%;min-height:110px;}
   /* editor da mensagem: barra de formatação do WhatsApp, campos dinâmicos e prévia */
   .wa-editor{display:grid;gap:8px;}
+  .msg-tipos{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}
+  .msg-tipos button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;}
+  .msg-tipos button[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .msg-tipos button:focus-visible{outline:3px solid var(--focus,#3F7BD0);outline-offset:2px;}
+  .bolha b{font-weight:700;} .bolha code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;}
+  .bolha .wa-cita{display:block;border-left:3px solid currentColor;padding-left:8px;opacity:.85;} .bolha .wa-link{text-decoration:underline;}
   .fila-escolher{display:grid;gap:8px;margin-top:8px;}
   .fila-escolher input[type=search]{min-height:44px;}
   .fila-escolher-lista{display:grid;gap:2px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px;}
@@ -1115,18 +1121,35 @@
     <div class="rapido" id="p-rapido" aria-label="Configurações rápidas"></div>
 
     <details class="dobra" id="p-config">
-      <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagem do convite e meta de convidados <small id="p-config-resumo"></small><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens padrão e meta de convidados <small id="p-config-resumo"></small><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="corpo"><div class="msg-grid">
         <div>
-          <label for="cfg-mensagem">Mensagem enviada com o link de cada grupo</label>
-          <textarea id="cfg-mensagem" rows="4" placeholder="Oi {nome}! Confirme sua presença em {link}"></textarea>
-          <div class="inserir"><span class="hint" style="margin:0 4px 0 0;">Inserir:</span><button type="button" class="btn xs" data-inserir="{nome}">Nome da pessoa</button><button type="button" class="btn xs" data-inserir="{link}">Link do convite</button><button type="button" class="btn xs" data-inserir="{prazo}" title="Vira a data limite de confirmação do convite e muda sozinha se você alterar o prazo">Data limite</button></div>
+          <!-- Textos padrão de cada tipo de mensagem (ficam em config.mensagem_template, config.mensagem_lembrete e config.mensagem_contagem) -->
+          <div class="msg-tipos" role="tablist" aria-label="Tipo de mensagem">
+            <button type="button" role="tab" id="cfg-tab-convite" data-msg-tipo="convite" aria-selected="true" aria-controls="cfg-bloco-convite">Convite</button>
+            <button type="button" role="tab" id="cfg-tab-lembrete" data-msg-tipo="lembrete" aria-selected="false" aria-controls="cfg-bloco-lembrete">Lembrete do prazo</button>
+            <button type="button" role="tab" id="cfg-tab-contagem" data-msg-tipo="contagem" aria-selected="false" aria-controls="cfg-bloco-contagem">Faltam X dias</button>
+          </div>
+          <div id="cfg-bloco-convite" role="tabpanel" aria-labelledby="cfg-tab-convite" data-msg-bloco="convite">
+            <label for="cfg-mensagem">Mensagem enviada com o link de cada grupo</label>
+            <textarea id="cfg-mensagem" rows="4" placeholder="Oi {nome}! Confirme sua presença em {link}"></textarea>
+          </div>
+          <div id="cfg-bloco-lembrete" role="tabpanel" aria-labelledby="cfg-tab-lembrete" data-msg-bloco="lembrete" hidden>
+            <label for="cfg-mensagem-lembrete">Lembrete para quem ainda não respondeu</label>
+            <textarea id="cfg-mensagem-lembrete" rows="4"></textarea>
+            <p class="hint" style="margin:6px 0 0;">Em branco, vale o texto sugerido que aparece na caixa.</p>
+          </div>
+          <div id="cfg-bloco-contagem" role="tabpanel" aria-labelledby="cfg-tab-contagem" data-msg-bloco="contagem" hidden>
+            <label for="cfg-mensagem-contagem">Aviso de quantos dias faltam (vai com a imagem da contagem)</label>
+            <textarea id="cfg-mensagem-contagem" rows="4"></textarea>
+            <p class="hint" style="margin:6px 0 0;">Em branco, vale o texto sugerido que aparece na caixa. {faltam} vira "Faltam 30 dias", "Falta 1 dia" ou "É hoje!".</p>
+          </div>
           <p class="hint" id="cfg-prazo-info" style="margin:6px 0 0;"></p>
           <div class="erro-campo" id="cfg-aviso-link" hidden>A mensagem precisa ter {link}, senão o convidado não recebe o endereço para confirmar.</div>
           <label for="cfg-meta">Meta de convidados (capacidade contratada com o local)</label>
           <input type="number" id="cfg-meta" min="1" inputmode="numeric" placeholder="Ex.: 150" style="max-width:200px;">
           <p class="hint">Usada para calcular a ocupação. Só adultos contam.</p>
-          <button class="action" id="cfg-btn" type="button">Salvar mensagem e meta</button>
+          <button class="action" id="cfg-btn" type="button">Salvar mensagens e meta</button>
           <div class="msg" id="cfg-msg"></div>
         </div>
         <div><span class="hint" style="font-weight:700;">Como a mensagem chega no WhatsApp</span><div class="bolha-wrap"><div class="bolha" id="cfg-previa"></div></div></div>
@@ -2842,6 +2865,9 @@
     // campos de configuração (sem sobrescrever o que está sendo digitado)
     const cfgMsg = document.getElementById('cfg-mensagem');
     if (document.activeElement !== cfgMsg) cfgMsg.value = d.mensagemTemplate;
+    const cfgLem = document.getElementById('cfg-mensagem-lembrete'), cfgCont = document.getElementById('cfg-mensagem-contagem');
+    if (document.activeElement !== cfgLem) cfgLem.value = d.mensagemLembrete || '';
+    if (document.activeElement !== cfgCont) cfgCont.value = d.mensagemContagem || '';
     const cfgMeta = document.getElementById('cfg-meta');
     if (document.activeElement !== cfgMeta) cfgMeta.value = d.metaConvidados;
     document.getElementById('p-config-resumo').textContent = '· meta de ' + d.metaConvidados;
@@ -2939,6 +2965,7 @@
     // "avancando" vale durante a pausa de meio segundo depois de abrir o WhatsApp: clique repetido (duplo ou em outro botão)
     // ali reabriria a mesma pessoa e pularia o próximo da fila, então é ignorado.
     let avancando = false;
+    // texto inicial de cada tipo = o texto padrão guardado (Painel › Mensagens padrão), ou o sugerido quando não há
     const modelo = (tipo) => (tipo === 'lembrete' ? (ultimoPainelDados.mensagemLembrete || LEMBRETE_PADRAO) : tipo === 'contagem' ? st.texto : ultimoPainelDados.mensagemTemplate);
     st.texto = st.tipo === 'contagem' ? '' : modelo(st.tipo);
     // quem recebe: o chamador pode oferecer públicos (ex.: quem confirmou / todos); sem isso, vale a lista recebida
@@ -2950,7 +2977,7 @@
       const d = C.conteudo || await api('/api/conteudo');
       if (!d || d.erro) { C.carregando = false; C.erro = (d && d.erro) || 'Não consegui ler o convite agora.'; telaConfig(); return; }
       C.conteudo = d; C.dias = diasAteEvento(d['hero.data_iso']);
-      if (!C.textoEditado) st.texto = String(d['config.mensagem_contagem'] || '').trim() || contagemPadrao(d._tipo === 'aniversario', C.dias);
+      if (!C.textoEditado) st.texto = String((ultimoPainelDados && ultimoPainelDados.mensagemContagem) || d['config.mensagem_contagem'] || '').trim() || contagemPadrao(d._tipo === 'aniversario', C.dias);
       if (C.dias !== null && C.dias >= 0) {
         try {
           const r = await window.COMPARTILHAR.desenharContagem(Object.assign(opCompartilhar(d), { dias: C.dias }));
@@ -3095,7 +3122,7 @@
         h('label', { class: 'rot', text: 'Mensagem' }),
         h('div', { class: 'dica-campo', style: 'margin:0 0 6px;', text: 'Selecione um trecho e toque em Negrito, Itálico, Riscado ou Mono. Os campos de "Inserir" mudam para cada pessoa' + (contagem ? '; {faltam} vira "' + (C.dias !== null && C.dias >= 0 ? window.COMPARTILHAR.fraseContagem(C.dias).texto : 'Faltam 30 dias') + '"' : '') + '.' }),
         editor, previaRot, previaBolha,
-        st.tipo === 'lembrete' ? h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, 'Guardar este texto como o lembrete padrão') : document.createTextNode(''),
+        st.tipo !== 'contagem' ? h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, st.tipo === 'convite' ? 'Guardar este texto como o padrão do convite' : 'Guardar este texto como o padrão do lembrete') : document.createTextNode(''),
         contagem ? h('label', { class: 'check', for: 'fila-guardar-cont', style: 'margin-top:6px;' }, guardarContChk, 'Guardar este texto como o padrão da contagem') : document.createTextNode(''),
         h('label', { class: 'rot', text: 'Como enviar' }), metodo,
         h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
@@ -3117,9 +3144,15 @@
           const erro = await guardarImagemContagem();
           C.preparando = false;
           if (erro) { toast(erro, 'err'); telaConfig(); return; }
-          if (C.guardar) toast('Texto padrão da contagem guardado');
+          if (C.guardar) { if (ultimoPainelDados) ultimoPainelDados.mensagemContagem = st.texto; toast('Texto padrão da contagem guardado'); }
         }
-        if (st.tipo === 'lembrete' && st.guardarLembrete) { const d = await api('/api/admin/conteudo', 'POST', { 'config.mensagem_lembrete': st.texto }); if (!d.erro) { ultimoPainelDados.mensagemLembrete = st.texto; toast('Lembrete padrão guardado'); } }
+        if (st.tipo !== 'contagem' && st.guardarLembrete) {
+          // o texto padrão fica no mesmo campo que o Painel › Mensagens padrão mostra
+          if (st.tipo === 'convite' && st.texto.indexOf('{link}') === -1) { toast('Para guardar como padrão, o texto do convite precisa ter {link}.', 'err'); return; }
+          const chave = st.tipo === 'convite' ? 'config.mensagem_template' : 'config.mensagem_lembrete';
+          const d = await api('/api/admin/conteudo', 'POST', { [chave]: st.texto });
+          if (!d.erro) { if (st.tipo === 'convite') ultimoPainelDados.mensagemTemplate = st.texto; else ultimoPainelDados.mensagemLembrete = st.texto; toast('Texto padrão guardado'); }
+        }
         st.fase = 'envio'; st.i = 0; st.estado = {}; telaEnvio();
       } }]);
     };
@@ -3575,40 +3608,61 @@
 
   document.getElementById('p-busca').addEventListener('input', desenharGrupos);
 
-  // ---- mensagem do convite e meta ----
+  // ---- mensagens padrão (convite, lembrete do prazo, faltam X dias) e meta ----
+  // Cada tipo tem o próprio campo guardado: config.mensagem_template, config.mensagem_lembrete e config.mensagem_contagem.
+  // Lembrete e contagem em branco = texto sugerido (o mesmo que a janela de envio usa).
+  const CFG_MSG = {
+    convite: { ta: 'cfg-mensagem', chave: 'config.mensagem_template', obrigatorio: true },
+    lembrete: { ta: 'cfg-mensagem-lembrete', chave: 'config.mensagem_lembrete' },
+    contagem: { ta: 'cfg-mensagem-contagem', chave: 'config.mensagem_contagem' },
+  };
+  let cfgTipo = 'convite';
+  const diasExemplo = () => { const d = diasAteEvento((conteudoPainel || {})['hero.data_iso']); return d !== null && d >= 0 ? d : 30; };
+  const sugeridoCfg = (tipo) => (tipo === 'lembrete' ? LEMBRETE_PADRAO : tipo === 'contagem' ? contagemPadrao((conteudoPainel || {})._tipo === 'aniversario', diasExemplo()) : '');
   function atualizarPreviaMensagem() {
-    const modelo = document.getElementById('cfg-mensagem').value;
+    const ta = document.getElementById(CFG_MSG[cfgTipo].ta);
+    ta.placeholder = sugeridoCfg(cfgTipo) || ta.placeholder;
+    let modelo = ta.value || sugeridoCfg(cfgTipo);
+    if (cfgTipo === 'contagem') modelo = modelo.split('{faltam}').join(window.COMPARTILHAR.fraseContagem(diasExemplo()).texto).split('{dias}').join(String(diasExemplo()));
     const g = gruposPainel[0];
-    const exemploLink = urlSite() + '?c=' + (g ? g.codigo : 'ABC123');
+    const exemploLink = urlSite() + '?c=' + (g ? g.codigo : 'ABC123') + (cfgTipo === 'contagem' ? '&faltam=' + diasExemplo() : '');
     const nome = g ? ((destinatariosDoGrupo(g)[0] || {}).chamar || nomeChamar(g.membros[0] || { nome: g.nome })) : 'Maria';
-    const texto = preencherMensagem(modelo || '', nome, '\u0000');
     const info = document.getElementById('cfg-prazo-info');
-    if (info) info.textContent = prazoTextoAdmin() ? 'Data limite atual: ' + prazoTextoAdmin() + '. Ela entra na mensagem pelo botão "Data limite" e muda sozinha se você alterar o prazo.' : 'O convite ainda não tem data limite de confirmação: o trecho com {prazo} some da mensagem.';
-    const prev = document.getElementById('cfg-previa');
-    prev.innerHTML = '';
-    texto.split('\u0000').forEach((parte, i) => { if (i) prev.appendChild(h('span', { class: 'lk', text: exemploLink })); prev.append(parte); });
-    document.getElementById('cfg-aviso-link').hidden = !modelo || modelo.indexOf('{link}') !== -1;
+    if (info) info.textContent = prazoTextoAdmin() ? 'Data limite atual: ' + prazoTextoAdmin() + '. Ela entra na mensagem pelo campo "Prazo" e muda sozinha se você alterar o prazo.' : 'O convite ainda não tem data limite de confirmação: o trecho com {prazo} some da mensagem até você definir uma.';
+    document.getElementById('cfg-previa').innerHTML = whatsappParaHtml(preencherMensagem(modelo, nome, exemploLink, { grupo: g ? g.nome : 'Família Souza' }));
+    document.getElementById('cfg-aviso-link').hidden = !ta.value || ta.value.indexOf('{link}') !== -1;
   }
-  document.getElementById('cfg-mensagem').addEventListener('input', atualizarPreviaMensagem);
-  document.querySelectorAll('[data-inserir]').forEach((b) => b.addEventListener('click', () => {
-    const ta = document.getElementById('cfg-mensagem');
-    const ini = ta.selectionStart, fim = ta.selectionEnd;
-    ta.value = ta.value.slice(0, ini) + b.dataset.inserir + ta.value.slice(fim);
-    ta.focus(); ta.selectionStart = ta.selectionEnd = ini + b.dataset.inserir.length;
+  // as três caixas ganham a barra de formatação e os campos dinâmicos (os mesmos da janela de envio)
+  Object.keys(CFG_MSG).forEach((tipo) => {
+    const ta = document.getElementById(CFG_MSG[tipo].ta), pai = ta.parentNode, depois = ta.nextSibling;
+    const campos = [['Nome', '{nome}', 'Ana'], ['Link do convite', '{link}', ''], ['Prazo', '{prazo}', ''], ['Data da festa', '{data}', ''], ['Local', '{local}', ''], ['Grupo', '{grupo}', 'Família Souza']];
+    if (tipo === 'contagem') campos.push(['Faltam X dias', '{faltam}', 'Faltam 30 dias'], ['Número de dias', '{dias}', '30']);
+    pai.insertBefore(editorWhatsapp(ta, campos), depois);
+    ta.addEventListener('input', atualizarPreviaMensagem);
+  });
+  document.querySelectorAll('[data-msg-tipo]').forEach((b) => b.addEventListener('click', () => {
+    cfgTipo = b.dataset.msgTipo;
+    document.querySelectorAll('[data-msg-tipo]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('[data-msg-bloco]').forEach((x) => { x.hidden = x.dataset.msgBloco !== cfgTipo; });
     atualizarPreviaMensagem();
   }));
   document.getElementById('cfg-btn').addEventListener('click', async () => {
     const btnS = document.getElementById('cfg-btn');
-    const mensagem = document.getElementById('cfg-mensagem').value;
     const meta = document.getElementById('cfg-meta').value.trim();
-    if (mensagem.indexOf('{link}') === -1) { msg('cfg-msg', 'Inclua {link} na mensagem antes de salvar.', false); return; }
+    const payload = { 'config.meta_convidados': meta };
+    for (const [tipo, cfg] of Object.entries(CFG_MSG)) {
+      const v = document.getElementById(cfg.ta).value;
+      const nome = { convite: 'do convite', lembrete: 'do lembrete', contagem: 'de quantos dias faltam' }[tipo];
+      if ((cfg.obrigatorio || v.trim()) && v.indexOf('{link}') === -1) { document.querySelector('[data-msg-tipo="' + tipo + '"]').click(); msg('cfg-msg', 'Inclua {link} na mensagem ' + nome + ' antes de salvar.', false); return; }
+      payload[cfg.chave] = v;
+    }
     if (meta && !(Number(meta) > 0)) { msg('cfg-msg', 'A meta precisa ser um número maior que zero.', false); return; }
     btnS.disabled = true;
-    const d = await api('/api/admin/conteudo', 'POST', { 'config.meta_convidados': meta, 'config.mensagem_template': mensagem });
+    const d = await api('/api/admin/conteudo', 'POST', payload);
     btnS.disabled = false;
     if (d.erro) { msg('cfg-msg', d.erro, false); return; }
     msg('cfg-msg', '', true);
-    toast('Mensagem e meta salvas');
+    toast('Mensagens e meta salvas');
     carregarPainel();
   });
 

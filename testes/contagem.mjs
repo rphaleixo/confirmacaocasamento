@@ -77,7 +77,7 @@ try {
         publicos: [...document.querySelectorAll('#modal-evento input[name=fila-publico]')].map((r) => r.parentElement.textContent.trim()), rolagemLateral: document.documentElement.scrollWidth > document.documentElement.clientWidth };
     });
     verificar('P1 (' + largura + ' px) "Avisar quantos dias faltam" abre a fila já no tipo contagem, com a imagem de 30 dias desenhada', { tipo: 'contagem', larguraImagem: 1200, rotulo: true, texto: true }, { tipo: cfg.tipo, larguraImagem: cfg.larguraImagem, rotulo: /Faltam 30 dias/.test(cfg.rotulo), texto: cfg.texto.includes('{faltam}') && cfg.texto.includes('{link}') });
-    verificar('P2 (' + largura + ' px) dá para escolher quem recebe: quem confirmou (1) ou todos (2), sem rolagem lateral', { publicos: ['Quem confirmou presença (1)', 'Todos os convidados (2)'], rolagemLateral: false }, { publicos: cfg.publicos, rolagemLateral: cfg.rolagemLateral });
+    verificar('P2 (' + largura + ' px) dá para escolher quem recebe: quem confirmou (1), todos (2) ou pessoas escolhidas, sem rolagem lateral', { publicos: ['Quem confirmou presença (1)', 'Todos os convidados (2)', 'Escolher pessoas'], rolagemLateral: false }, { publicos: cfg.publicos, rolagemLateral: cfg.rolagemLateral });
     if (CAPTURAS) { mkdirSync(CAPTURAS, { recursive: true }); await p.screenshot({ path: CAPTURAS + '/fila-contagem-' + largura + '.png', fullPage: false }); }
 
     if (largura === 390) {
