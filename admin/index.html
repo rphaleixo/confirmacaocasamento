@@ -253,6 +253,13 @@
   .fila-bolha .wa-link{text-decoration:underline;}
   .fila-opcoes{display:flex;gap:8px;flex-wrap:wrap;} .fila-opcoes label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;background:var(--surface);}
   .fila-opcoes label.on{border-color:var(--navy);background:var(--info-bg);}
+  /* passo a passo do envio: resumo da confirmação e o aviso de voltar para o navegador */
+  .fila-resumo{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:14px;} .fila-resumo dt{font-weight:700;color:var(--ink-soft);} .fila-resumo dd{margin:0;}
+  .fila-quem{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--line);border-radius:10px;max-height:200px;overflow:auto;}
+  .fila-quem li{display:flex;gap:10px;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line-soft);font-size:13.5px;} .fila-quem li:first-child{border-top:none;}
+  .fila-quem li span{color:var(--ink-soft);font-size:12.5px;text-align:right;} .fila-quem li.mais{color:var(--ink-soft);}
+  .fila-volta{display:grid;gap:4px;background:var(--info-bg);border:1px solid #CFE0F4;border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:14px;line-height:1.45;color:var(--ink);}
+  .fila-volta ol{margin:2px 0 0;padding-left:20px;display:grid;gap:2px;} .fila-volta.forte{margin:0 0 12px;border-color:var(--info);}
   .rs-vista{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);}
   .rs-vista button{border:none;background:none;padding:8px 14px;font-size:13px;font-weight:700;color:var(--ink-soft);cursor:pointer;}
   .rs-vista button.on{background:var(--navy);color:#fff;}
@@ -2961,35 +2968,43 @@
     return true;
   }
 
+  // Janela de envio pelo WhatsApp, em passos.
+  // Fila (botões "Enviar em fila", "Lembrar", "Faltam X dias", seleção): 1. Mensagem › 2. Destinatários › 3. Confirmação › WhatsApp.
+  // Pessoa ou grupo já escolhidos (botão WhatsApp da linha ou do grupo): 1. Mensagem › 2. Confirmação › WhatsApp.
+  // Na confirmação, "Ir para o WhatsApp" já abre a primeira mensagem; as seguintes vêm uma a uma, depois que a pessoa volta para cá.
   function abrirFilaEnvio(opc) {
+    const fixo = !!(opc.unica || opc.grupoFixo); // destinatário já escolhido: não há passo "Destinatários"
+    const PASSOS = fixo ? ['Mensagem', 'Confirmação'] : ['Mensagem', 'Destinatários', 'Confirmação'];
     const st = {
-      // envio para uma pessoa só (botão WhatsApp da linha): não esconde quem já recebeu hoje, porque a escolha foi explícita
-      fase: 'config', tipo: opc.tipoInicial || 'convite', porGrupo: !!opc.porGrupoPadrao, incluirRecentes: !!opc.unica, guardarLembrete: false,
+      // envio para uma pessoa ou um grupo: não esconde quem já recebeu hoje, porque a escolha foi explícita
+      fase: 'mensagem', tipo: opc.tipoInicial || 'convite', porGrupo: !!opc.porGrupoPadrao, incluirRecentes: fixo, guardarLembrete: false,
       texto: '', itens: [], semTel: [], i: 0, estado: {},
-      // contagem regressiva: dias, conteúdo do evento, desenho da imagem (canvas) e o endereço da prévia
-      contagem: { carregando: false, dias: null, conteudo: null, canvas: null, previa: '', erro: '', textoEditado: false, guardar: false, preparando: false },
+      // contagem regressiva: dias, conteúdo do evento, desenho da imagem (canvas), endereço da prévia e se a imagem já foi guardada
+      contagem: { carregando: false, dias: null, conteudo: null, canvas: null, previa: '', erro: '', textoEditado: false, guardar: false, preparando: false, guardadaPara: null },
       // quem recebe: 'lista' (o que o botão trouxe), 'vao'/'todos' (públicos do chamador) ou 'escolher' (pessoas marcadas aqui)
-      publico: opc.publicos ? (opc.publicoPadrao || 'vao') : 'lista', escolhidos: new Set(), busca: '',
+      publico: opc.publicos ? (opc.publicoPadrao || 'vao') : 'lista', escolhidos: new Set(), busca: '', grupoIniciado: false,
     };
-    // Fases da fila: config → envio → fim (ou fechada, a qualquer momento). Cada item: pendente → enviado | pulado.
+    // Fases: mensagem → destinatarios (só na fila) → confirmacao → envio → fim (ou fechada, a qualquer momento).
+    // Cada item da fila: pendente → enviado | pulado.
     // "avancando" vale durante a pausa de meio segundo depois de abrir o WhatsApp: clique repetido (duplo ou em outro botão)
     // ali reabriria a mesma pessoa e pularia o próximo da fila, então é ignorado.
     let avancando = false;
     // texto inicial de cada tipo = o texto padrão guardado (Painel › Mensagens padrão), ou o sugerido quando não há
     const modelo = (tipo) => (tipo === 'lembrete' ? (ultimoPainelDados.mensagemLembrete || LEMBRETE_PADRAO) : tipo === 'contagem' ? st.texto : ultimoPainelDados.mensagemTemplate);
     st.texto = st.tipo === 'contagem' ? '' : modelo(st.tipo);
-    // quem recebe: o chamador pode oferecer públicos (ex.: quem confirmou / todos); sem isso, vale a lista recebida
     const pessoasDaEscolha = () => opc.pessoasEscolha || todasPessoas(); // no WhatsApp de um grupo, só as pessoas dele
     const entradasAtuais = () => (st.publico === 'escolher' ? pessoasDaEscolha().filter((x) => st.escolhidos.has(x.c.id)) : opc.publicos ? (opc.publicos[st.publico] || []) : opc.entradas);
+    const C = st.contagem;
+    const contagemOk = () => C.dias !== null && C.dias >= 0;
+    const telaAtual = () => (st.fase === 'mensagem' ? telaMensagem() : st.fase === 'destinatarios' ? telaDestinatarios() : st.fase === 'confirmacao' ? telaConfirmacao() : null);
     // Prepara a contagem: lê o convite, calcula os dias e desenha a imagem que vai na prévia do link
     const prepararContagem = async () => {
-      const C = st.contagem;
-      C.carregando = true; C.erro = ''; telaConfig();
+      C.carregando = true; C.erro = ''; telaAtual();
       const d = C.conteudo || await api('/api/conteudo');
-      if (!d || d.erro) { C.carregando = false; C.erro = (d && d.erro) || 'Não consegui ler o convite agora.'; telaConfig(); return; }
+      if (!d || d.erro) { C.carregando = false; C.erro = (d && d.erro) || 'Não consegui ler o convite agora.'; telaAtual(); return; }
       C.conteudo = d; C.dias = diasAteEvento(d['hero.data_iso']);
       if (!C.textoEditado) st.texto = String((ultimoPainelDados && ultimoPainelDados.mensagemContagem) || d['config.mensagem_contagem'] || '').trim() || contagemPadrao(d._tipo === 'aniversario', C.dias);
-      if (C.dias !== null && C.dias >= 0) {
+      if (contagemOk()) {
         try {
           const r = await window.COMPARTILHAR.desenharContagem(Object.assign(opCompartilhar(d), { dias: C.dias }));
           C.canvas = r.canvas;
@@ -2999,18 +3014,17 @@
         } catch (e) { C.erro = 'Não consegui desenhar a imagem agora.'; }
       }
       C.carregando = false;
-      if (st.fase === 'config' && st.tipo === 'contagem') telaConfig();
+      if (st.tipo === 'contagem') telaAtual();
     };
-    // Guarda a imagem da contagem para este número de dias (o link "&faltam=N" mostra esta imagem na prévia do WhatsApp)
+    // Guarda a imagem da contagem para este número de dias (o link "&faltam=N" mostra esta imagem na prévia do WhatsApp).
+    // Roda ao chegar na confirmação, para o botão "Ir para o WhatsApp" abrir o aplicativo na hora (o navegador
+    // bloqueia a abertura se houver espera entre o toque e a abertura).
     const guardarImagemContagem = async () => {
-      const C = st.contagem;
       const blob = C.canvas ? await window.COMPARTILHAR.paraJpeg(C.canvas) : null;
       if (!blob) return 'Não consegui preparar a imagem.';
       const up = await enviarImagemCompartilhar(blob);
       if (!up || up.erro || !up.url) return (up && up.erro) || 'Não consegui enviar a imagem.';
-      const extras = { ['compartilhar.contagem.' + C.dias]: up.url };
-      if (C.guardar) extras['config.mensagem_contagem'] = st.texto;
-      const r = await api('/api/admin/conteudo', 'POST', extras);
+      const r = await api('/api/admin/conteudo', 'POST', { ['compartilhar.contagem.' + C.dias]: up.url });
       return r.erro || '';
     };
     const montar = () => {
@@ -3020,64 +3034,53 @@
       st.recentes = r.itens.length - st.itens.length;
     };
     // na contagem, o link leva &faltam=N (é ele que faz a prévia mostrar a imagem "Faltam N dias") e {faltam}/{dias} viram texto
-    const linkDe = (it) => linkConvite(it.g.codigo) + (st.tipo === 'contagem' && st.contagem.dias !== null ? '&faltam=' + st.contagem.dias : '');
+    const linkDe = (it) => linkConvite(it.g.codigo) + (st.tipo === 'contagem' && C.dias !== null ? '&faltam=' + C.dias : '');
     const textoDe = (it) => {
       let t = st.texto;
-      if (st.tipo === 'contagem') { const d = st.contagem.dias; t = t.split('{faltam}').join(window.COMPARTILHAR.fraseContagem(d).texto).split('{dias}').join(String(d)); }
+      if (st.tipo === 'contagem') { const d = C.dias; t = t.split('{faltam}').join(window.COMPARTILHAR.fraseContagem(d).texto).split('{dias}').join(String(d)); }
       return preencherMensagem(t, it.chamar, linkDe(it), { grupo: it.g.nome });
     };
-    const foco = () => setTimeout(() => { const b = document.querySelector('#me-foot .prim'); if (b) b.focus(); }, 40);
+    const foco = () => setTimeout(() => { const b = document.querySelector('#me-foot .prim'); if (b && !b.disabled) b.focus(); }, 40);
+    const vazio = () => document.createTextNode('');
+    const ROTULO_TIPO = { convite: 'Convite', lembrete: 'Lembrete do prazo', contagem: 'Faltam X dias' };
+    const passo = (nome) => { montarPassos(PASSOS.indexOf(nome), PASSOS); dlgEvento.dataset.fixo = '1'; };
+    // No grupo, a confirmação mostra quem do grupo recebe; por padrão, a pessoa que a fila escolheria (uma por grupo).
+    const iniciarGrupo = () => {
+      if (!opc.grupoFixo || st.grupoIniciado) return;
+      st.grupoIniciado = true;
+      const r = montarItensFila(opc.entradas, { porGrupo: true, tipo: st.tipo, preferirSemResposta: !!opc.preferirSemResposta });
+      const escolhida = r.itens[0] && opc.entradas.find(({ c }) => normalizarTelefoneWhatsapp(c.telefone) === r.itens[0].tel);
+      st.publico = 'escolher'; st.porGrupo = false; st.escolhidos = new Set(escolhida ? [escolhida.c.id] : []);
+    };
 
-    const telaConfig = () => {
-      montar();
-      montarPassos(0, []); dlgEvento.dataset.fixo = '1';
+    // ---- passo Mensagem: tipo, texto (editor + prévia), imagem da contagem e "guardar como padrão" ----
+    const telaMensagem = () => {
+      st.fase = 'mensagem'; iniciarGrupo(); montar(); passo('Mensagem');
       const corpo = corpoDialogo(); corpo.classList.add('fila-cfg');
       const tipos = h('div', { class: 'fila-opcoes' });
-      [['convite', 'Convite'], ['lembrete', 'Lembrete do prazo'], ['contagem', 'Faltam X dias']].forEach(([v, r]) => {
+      ['convite', 'lembrete', 'contagem'].forEach((v) => {
         const rad = h('input', { type: 'radio', name: 'fila-tipo', value: v }); rad.checked = st.tipo === v;
-        const lab = h('label', { class: st.tipo === v ? 'on' : '' }, rad, r);
-        rad.addEventListener('change', () => { st.tipo = v; if (v === 'contagem') { st.texto = ''; prepararContagem(); return; } st.texto = modelo(v); telaConfig(); });
-        tipos.appendChild(lab);
+        rad.addEventListener('change', () => { st.tipo = v; st.grupoIniciado = false; if (v === 'contagem') { st.texto = ''; C.textoEditado = false; prepararContagem(); return; } st.texto = modelo(v); telaMensagem(); });
+        tipos.appendChild(h('label', { class: st.tipo === v ? 'on' : '' }, rad, ROTULO_TIPO[v]));
       });
       const ta = h('textarea', { 'aria-label': 'Texto da mensagem' }); ta.value = st.texto;
-      ta.addEventListener('input', () => { st.texto = ta.value; if (st.tipo === 'contagem') st.contagem.textoEditado = true; atualizarResumo(); atualizarPrevia(); });
+      ta.addEventListener('input', () => { st.texto = ta.value; if (st.tipo === 'contagem') C.textoEditado = true; atualizarPrevia(); atualizarBotao(); });
       // campos que valem para este tipo de mensagem (a contagem acrescenta os dias)
       const campos = [['Nome', '{nome}', 'Ana'], ['Link do convite', '{link}', ''], ['Prazo', '{prazo}', prazoTextoAdmin() || '15 de maio'], ['Data da festa', '{data}', dataTextoAdmin() || '12 de junho de 2027 às 15h00'],
         ['Local', '{local}', localTextoAdmin() || 'Espaço Jardim'], ['Grupo', '{grupo}', 'Família Souza']];
-      if (st.tipo === 'contagem') campos.push(['Faltam X dias', '{faltam}', 'Faltam 30 dias'], ['Número de dias', '{dias}', '30']);
+      const contagem = st.tipo === 'contagem';
+      if (contagem) campos.push(['Faltam X dias', '{faltam}', 'Faltam 30 dias'], ['Número de dias', '{dias}', '30']);
       const editor = editorWhatsapp(ta, campos);
-      // prévia: a mensagem da primeira pessoa da fila, como chega no WhatsApp
+      // prévia: a mensagem da primeira pessoa, como chega no WhatsApp
       const previaBolha = h('div', { class: 'fila-bolha', 'aria-live': 'polite' });
       const previaRot = h('div', { class: 'wa-previa-rot' });
       const atualizarPrevia = () => {
         const it = st.itens[0];
-        const pronto = st.tipo !== 'contagem' || (st.contagem.dias !== null && st.contagem.dias >= 0);
+        const pronto = !contagem || contagemOk();
         previaRot.textContent = it ? 'Como chega no WhatsApp (para ' + it.nome + ')' : 'Como chega no WhatsApp';
-        const texto = it && pronto ? textoDe(it) : preencherMensagem(st.texto, 'Ana', urlSite() + '?c=EXEMPLO', { grupo: 'Família Souza' });
-        previaBolha.innerHTML = whatsappParaHtml(texto);
-      };
-      const grupoChk = h('input', { type: 'checkbox', id: 'fila-por-grupo' }); grupoChk.checked = st.porGrupo;
-      grupoChk.addEventListener('change', () => { st.porGrupo = grupoChk.checked; telaConfig(); });
-      const recChk = h('input', { type: 'checkbox', id: 'fila-recentes' }); recChk.checked = st.incluirRecentes;
-      recChk.addEventListener('change', () => { st.incluirRecentes = recChk.checked; telaConfig(); });
-      const guardarChk = h('input', { type: 'checkbox', id: 'fila-guardar' }); guardarChk.checked = st.guardarLembrete;
-      guardarChk.addEventListener('change', () => { st.guardarLembrete = guardarChk.checked; });
-      const metodo = h('div', { class: 'fila-opcoes' });
-      const met = metodoFila(), celular = ehCelular();
-      [['web', 'WhatsApp Web (mesma aba)'], ['app', 'Aplicativo do WhatsApp']].forEach(([v, r]) => {
-        const rad = h('input', { type: 'radio', name: 'fila-metodo', value: v }); rad.checked = met === v;
-        rad.addEventListener('change', () => { gravarLS('fila-metodo', v); telaConfig(); });
-        metodo.appendChild(h('label', { class: met === v ? 'on' : '' }, rad, r));
-      });
-      const resumo = h('div', { class: 'hint', 'aria-live': 'polite', style: 'margin-top:12px;' });
-      const atualizarResumo = () => {
-        const partes = [plural(st.itens.length, 'mensagem na fila', 'mensagens na fila')];
-        if (st.recentes) partes.push(plural(st.recentes, 'já recebeu nas últimas 24 horas', 'já receberam nas últimas 24 horas') + ' (fora da fila)');
-        if (st.semTel.length) partes.push(plural(st.semTel.length, 'sem telefone', 'sem telefone') + ': ' + st.semTel.slice(0, 4).join(', ') + (st.semTel.length > 4 ? '…' : ''));
-        resumo.textContent = partes.join(' · ');
+        previaBolha.innerHTML = whatsappParaHtml(it && pronto ? textoDe(it) : preencherMensagem(st.texto, 'Ana', urlSite() + '?c=EXEMPLO', { grupo: 'Família Souza' }));
       };
       // bloco da contagem: a imagem que vai na prévia do link, ou o motivo de não dar para enviar
-      const C = st.contagem, contagem = st.tipo === 'contagem';
       const blocoContagem = h('div', { class: 'fila-contagem', style: 'margin-top:12px;' });
       if (contagem) {
         if (C.carregando) blocoContagem.appendChild(h('div', { class: 'carregando', role: 'status', text: 'Preparando a imagem…' }));
@@ -3089,18 +3092,39 @@
           h('img', { src: C.previa, alt: 'Imagem do lembrete: ' + window.COMPARTILHAR.fraseContagem(C.dias).texto, style: 'display:block;width:100%;max-width:520px;aspect-ratio:1200/630;height:auto;border-radius:10px;border:1px solid var(--line);' }),
           h('div', { class: 'dica-campo', text: 'Aparece na prévia do link, no WhatsApp. Usa as cores, as letras e a foto do convite. O número de dias é o de hoje.' }));
       }
-      const guardarContChk = h('input', { type: 'checkbox', id: 'fila-guardar-cont' }); guardarContChk.checked = C.guardar;
-      guardarContChk.addEventListener('change', () => { C.guardar = guardarContChk.checked; });
-      // Quem recebe: o que o botão trouxe (ou os públicos do chamador) e, sempre, "Escolher pessoas" com busca.
-      // Envio para uma pessoa só (botão WhatsApp da linha da pessoa) não mostra esta parte.
+      const guardarChk = h('input', { type: 'checkbox', id: 'fila-guardar' });
+      guardarChk.checked = contagem ? C.guardar : st.guardarLembrete;
+      guardarChk.addEventListener('change', () => { if (contagem) C.guardar = guardarChk.checked; else st.guardarLembrete = guardarChk.checked; });
+      corpo.append(
+        h('label', { class: 'rot', text: 'Tipo de mensagem' }), tipos,
+        blocoContagem,
+        h('label', { class: 'rot', text: 'Mensagem' }),
+        h('div', { class: 'dica-campo', style: 'margin:0 0 6px;', text: 'Selecione um trecho e toque em Negrito, Itálico, Riscado ou Mono. Os campos de "Inserir" mudam para cada pessoa' + (contagem ? '; {faltam} vira "' + (contagemOk() ? window.COMPARTILHAR.fraseContagem(C.dias).texto : 'Faltam 30 dias') + '"' : '') + '.' }),
+        editor, previaRot, previaBolha,
+        h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, 'Guardar este texto como o padrão ' + { convite: 'do convite', lembrete: 'do lembrete', contagem: 'da contagem' }[st.tipo]));
+      atualizarPrevia();
+      const pronto = () => !!st.texto.trim() && (!contagem || (!C.carregando && !C.erro && contagemOk() && !!C.canvas));
+      const atualizarBotao = () => { const b = rod.querySelector('.prim'); if (b) b.disabled = !pronto(); };
+      const rod = montarRodape([{ rotulo: 'Cancelar', fn: fecharDialogo }, { rotulo: 'Continuar →', prim: true, desativado: !pronto(), fn: () => {
+        if (!pronto()) return;
+        // o texto padrão do convite precisa do link de cada pessoa
+        if (st.tipo === 'convite' && st.guardarLembrete && st.texto.indexOf('{link}') === -1) { toast('Para guardar como padrão, o texto do convite precisa ter {link}.', 'err'); return; }
+        if (fixo) telaConfirmacao(); else telaDestinatarios();
+      } }]);
+    };
+
+    // ---- passo Destinatários (só na fila): quem recebe, uma por grupo, quem já recebeu ----
+    const telaDestinatarios = () => {
+      st.fase = 'destinatarios'; montar(); passo('Destinatários');
+      const corpo = corpoDialogo(); corpo.classList.add('fila-cfg');
       const publicos = h('div', { class: 'fila-opcoes' });
-      const opcoesPublico = opc.unica ? [] : (opc.publicos ? [['vao', 'Quem confirmou presença', (opc.publicos.vao || []).length], ['todos', 'Todos os convidados', (opc.publicos.todos || []).length]]
+      const opcoesPublico = (opc.publicos ? [['vao', 'Quem confirmou presença', (opc.publicos.vao || []).length], ['todos', 'Todos os convidados', (opc.publicos.todos || []).length]]
         : [['lista', opc.rotuloLista || 'Esta lista', (opc.entradas || []).length]]).concat([['escolher', 'Escolher pessoas', null]]);
       const rotEscolher = h('span');
       opcoesPublico.forEach(([v, r, n]) => {
         const rad = h('input', { type: 'radio', name: 'fila-publico', value: v }); rad.checked = st.publico === v;
         // escolher pessoas: uma mensagem para cada pessoa marcada (e não para "alguém do grupo")
-        rad.addEventListener('change', () => { st.publico = v; if (v === 'escolher') { st.porGrupo = false; st.incluirRecentes = true; } telaConfig(); if (v === 'escolher') setTimeout(() => { const b = document.getElementById('fila-busca'); if (b) b.focus(); }, 30); });
+        rad.addEventListener('change', () => { st.publico = v; if (v === 'escolher') { st.porGrupo = false; st.incluirRecentes = true; } telaDestinatarios(); if (v === 'escolher') setTimeout(() => { const b = document.getElementById('fila-busca'); if (b) b.focus(); }, 30); });
         publicos.appendChild(h('label', { class: st.publico === v ? 'on' : '' }, rad, v === 'escolher' ? rotEscolher : r + ' (' + n + ')'));
       });
       const rotuloEscolher = () => { rotEscolher.textContent = 'Escolher pessoas' + (st.escolhidos.size ? ' (' + st.escolhidos.size + ')' : ''); };
@@ -3115,7 +3139,7 @@
           const achados = pessoasDaEscolha().filter(({ c, g }) => !q || slugifyLocal(c.nome + ' ' + g.nome).indexOf(q) !== -1);
           achados.slice(0, 300).forEach(({ c, g }) => {
             const id = 'fila-p-' + c.id, ck = h('input', { type: 'checkbox', id }); ck.checked = st.escolhidos.has(c.id);
-            ck.addEventListener('change', () => { if (ck.checked) st.escolhidos.add(c.id); else st.escolhidos.delete(c.id); aoEscolher(); });
+            ck.addEventListener('change', () => { if (ck.checked) st.escolhidos.add(c.id); else st.escolhidos.delete(c.id); aoMudar(); });
             const semTel = !normalizarTelefoneWhatsapp(c.telefone);
             lista.appendChild(h('label', { class: 'check fila-pessoa', for: id }, ck, h('span', {}, h('b', { text: c.nome }), h('small', { text: g.nome + (semTel ? ' · sem telefone' : '') }))));
           });
@@ -3125,47 +3149,114 @@
         desenharLista();
         escolher.append(busca, lista);
       }
+      const grupoChk = h('input', { type: 'checkbox', id: 'fila-por-grupo' }); grupoChk.checked = st.porGrupo;
+      grupoChk.addEventListener('change', () => { st.porGrupo = grupoChk.checked; telaDestinatarios(); });
+      const recChk = h('input', { type: 'checkbox', id: 'fila-recentes' }); recChk.checked = st.incluirRecentes;
+      recChk.addEventListener('change', () => { st.incluirRecentes = recChk.checked; telaDestinatarios(); });
+      const resumo = h('div', { class: 'hint', 'aria-live': 'polite', style: 'margin-top:12px;' });
+      const atualizarResumo = () => {
+        const partes = [plural(st.itens.length, 'mensagem para enviar', 'mensagens para enviar')];
+        if (st.recentes) partes.push(plural(st.recentes, 'já recebeu nas últimas 24 horas', 'já receberam nas últimas 24 horas') + ' (fica de fora)');
+        if (st.semTel.length) partes.push(plural(st.semTel.length, 'sem telefone', 'sem telefone') + ': ' + st.semTel.slice(0, 4).join(', ') + (st.semTel.length > 4 ? '…' : ''));
+        resumo.textContent = partes.join(' · ');
+      };
       corpo.append(
-        h('p', { style: 'margin:0 0 4px;color:var(--ink-soft);font-size:13.5px;', text: celular ? 'Cada envio abre o aplicativo do WhatsApp com a mensagem pronta para a pessoa. Você aperta enviar lá e volta para cá para seguir para o próximo.' : 'Cada envio abre o WhatsApp com a mensagem pronta para a pessoa. Você aperta enviar lá, volta para cá e segue para o próximo, sem abrir uma aba nova a cada vez.' }),
-        h('label', { class: 'rot', text: 'Tipo de mensagem' }), tipos,
-        opcoesPublico.length ? h('label', { class: 'rot', text: 'Quem recebe' }) : document.createTextNode(''), opcoesPublico.length ? publicos : document.createTextNode(''), escolher,
-        blocoContagem,
-        h('label', { class: 'rot', text: 'Mensagem' }),
-        h('div', { class: 'dica-campo', style: 'margin:0 0 6px;', text: 'Selecione um trecho e toque em Negrito, Itálico, Riscado ou Mono. Os campos de "Inserir" mudam para cada pessoa' + (contagem ? '; {faltam} vira "' + (C.dias !== null && C.dias >= 0 ? window.COMPARTILHAR.fraseContagem(C.dias).texto : 'Faltam 30 dias') + '"' : '') + '.' }),
-        editor, previaRot, previaBolha,
-        st.tipo !== 'contagem' ? h('label', { class: 'check', for: 'fila-guardar', style: 'margin-top:6px;' }, guardarChk, st.tipo === 'convite' ? 'Guardar este texto como o padrão do convite' : 'Guardar este texto como o padrão do lembrete') : document.createTextNode(''),
-        contagem ? h('label', { class: 'check', for: 'fila-guardar-cont', style: 'margin-top:6px;' }, guardarContChk, 'Guardar este texto como o padrão da contagem') : document.createTextNode(''),
-        celular ? document.createTextNode('') : h('label', { class: 'rot', text: 'Como enviar' }), celular ? document.createTextNode('') : metodo,
-        celular ? document.createTextNode('') : h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
-        opc.unica ? document.createTextNode('') : h('label', { class: 'check', for: 'fila-por-grupo', style: 'margin-top:12px;' }, grupoChk, 'Uma mensagem por grupo (para uma pessoa de cada grupo)'),
+        h('label', { class: 'rot', text: 'Quem recebe' }), publicos, escolher,
+        h('label', { class: 'check', for: 'fila-por-grupo', style: 'margin-top:12px;' }, grupoChk, 'Uma mensagem por grupo (para uma pessoa de cada grupo)'),
         h('label', { class: 'check', for: 'fila-recentes' }, recChk, 'Incluir quem já recebeu nas últimas 24 horas'),
         resumo);
-      atualizarResumo(); atualizarPrevia();
-      const contagemPronta = !contagem || (!C.carregando && !C.erro && C.dias !== null && C.dias >= 0 && !!C.canvas);
-      const rotuloIniciar = () => (C.preparando ? 'Preparando…' : st.itens.length ? 'Iniciar envio (' + st.itens.length + ')' : st.publico === 'escolher' ? 'Marque quem vai receber' : 'Nada para enviar');
-      const aoEscolher = () => {
-        montar(); atualizarResumo(); atualizarPrevia(); rotuloEscolher();
-        const b = rod && rod.querySelector('.prim'); if (b) { b.textContent = rotuloIniciar(); b.disabled = !st.itens.length || !contagemPronta || C.preparando; }
+      atualizarResumo();
+      const rotuloSeguir = () => (st.itens.length ? 'Continuar (' + st.itens.length + ') →' : st.publico === 'escolher' ? 'Marque quem vai receber' : 'Ninguém para receber');
+      const aoMudar = () => {
+        montar(); atualizarResumo(); rotuloEscolher();
+        const b = rod.querySelector('.prim'); if (b) { b.textContent = rotuloSeguir(); b.disabled = !st.itens.length; }
       };
-      const rod = montarRodape([{ rotulo: 'Cancelar', fn: fecharDialogo }, { rotulo: rotuloIniciar(), prim: true, desativado: !st.itens.length || !contagemPronta || C.preparando, fn: async () => {
-        if (contagem) {
-          // a imagem precisa estar guardada antes do primeiro link sair (senão a prévia mostra a imagem normal do convite)
-          if (C.preparando) return;
-          C.preparando = true; telaConfig();
-          const erro = await guardarImagemContagem();
+      const rod = montarRodape([
+        { rotulo: '← Voltar', esquerda: true, fn: telaMensagem },
+        { rotulo: 'Cancelar', fn: fecharDialogo },
+        { rotulo: rotuloSeguir(), prim: true, desativado: !st.itens.length, fn: () => { if (st.itens.length) telaConfirmacao(); } }]);
+    };
+
+    // ---- passo Confirmação: resumo, como enviar e o aviso de voltar para o navegador ----
+    const telaConfirmacao = () => {
+      st.fase = 'confirmacao'; montar(); passo('Confirmação');
+      const corpo = corpoDialogo(); corpo.classList.add('fila-cfg');
+      const celular = ehCelular(), met = metodoFila(), n = st.itens.length;
+      // grupo: quem do grupo recebe (marcar mais de uma pessoa manda uma mensagem para cada)
+      let blocoGrupo = vazio();
+      if (opc.grupoFixo) {
+        blocoGrupo = h('div', { class: 'fila-escolher-lista', role: 'group', 'aria-label': 'Quem do grupo recebe' });
+        opc.entradas.forEach(({ c, g }) => {
+          const id = 'fila-p-' + c.id, ck = h('input', { type: 'checkbox', id }); ck.checked = st.escolhidos.has(c.id);
+          const semTel = !normalizarTelefoneWhatsapp(c.telefone); if (semTel) ck.disabled = true;
+          ck.addEventListener('change', () => { if (ck.checked) st.escolhidos.add(c.id); else st.escolhidos.delete(c.id); telaConfirmacao(); });
+          blocoGrupo.appendChild(h('label', { class: 'check fila-pessoa', for: id }, ck, h('span', {}, h('b', { text: c.nome }), h('small', { text: semTel ? 'sem telefone' : c.telefone }))));
+        });
+      }
+      // lista de quem recebe (até 8 nomes)
+      const quem = h('ul', { class: 'fila-quem' });
+      st.itens.slice(0, 8).forEach((it) => quem.appendChild(h('li', {}, h('b', { text: it.nome }), h('span', { text: it.g.nome }))));
+      if (n > 8) quem.appendChild(h('li', { class: 'mais', text: 'e mais ' + plural(n - 8, 'pessoa', 'pessoas') }));
+      const it0 = st.itens[0];
+      // como enviar: só no computador (no celular é sempre o aplicativo)
+      const metodo = h('div', { class: 'fila-opcoes' });
+      [['web', 'WhatsApp Web (mesma aba)'], ['app', 'Aplicativo do WhatsApp']].forEach(([v, r]) => {
+        const rad = h('input', { type: 'radio', name: 'fila-metodo', value: v }); rad.checked = met === v;
+        rad.addEventListener('change', () => { gravarLS('fila-metodo', v); telaConfirmacao(); });
+        metodo.appendChild(h('label', { class: met === v ? 'on' : '' }, rad, r));
+      });
+      const ondeVolta = celular ? 'este navegador' : 'esta aba';
+      const instrucao = n > 1
+        ? h('div', { class: 'fila-volta', role: 'note' }, h('b', { text: 'Como funciona' }),
+          h('ol', {}, h('li', { text: 'Toque em "Ir para o WhatsApp". A mensagem para ' + it0.nome + ' abre pronta.' }),
+            h('li', { text: 'No WhatsApp, aperte Enviar.' }),
+            h('li', { text: 'Volte para ' + ondeVolta + ' para mandar a próxima. São ' + n + ' mensagens, uma de cada vez.' })))
+        : n === 1 ? h('div', { class: 'fila-volta', role: 'note' }, h('b', { text: 'Como funciona' }),
+          h('ol', {}, h('li', { text: 'Toque em "Ir para o WhatsApp". A mensagem abre pronta.' }), h('li', { text: 'No WhatsApp, aperte Enviar.' }))) : vazio();
+      // contagem: a imagem precisa estar guardada antes do primeiro link sair (senão a prévia mostra a imagem normal do convite)
+      const contagem = st.tipo === 'contagem';
+      const imagemPronta = !contagem || C.guardadaPara === C.dias;
+      if (contagem && !imagemPronta && !C.preparando) {
+        C.preparando = true;
+        guardarImagemContagem().then((erro) => {
           C.preparando = false;
-          if (erro) { toast(erro, 'err'); telaConfig(); return; }
-          if (C.guardar) { if (ultimoPainelDados) ultimoPainelDados.mensagemContagem = st.texto; toast('Texto padrão da contagem guardado'); }
-        }
-        if (st.tipo !== 'contagem' && st.guardarLembrete) {
-          // o texto padrão fica no mesmo campo que o Painel › Mensagens padrão mostra
-          if (st.tipo === 'convite' && st.texto.indexOf('{link}') === -1) { toast('Para guardar como padrão, o texto do convite precisa ter {link}.', 'err'); return; }
-          const chave = st.tipo === 'convite' ? 'config.mensagem_template' : 'config.mensagem_lembrete';
-          const d = await api('/api/admin/conteudo', 'POST', { [chave]: st.texto });
-          if (!d.erro) { if (st.tipo === 'convite') ultimoPainelDados.mensagemTemplate = st.texto; else ultimoPainelDados.mensagemLembrete = st.texto; toast('Texto padrão guardado'); }
-        }
-        st.fase = 'envio'; st.i = 0; st.estado = {}; telaEnvio();
-      } }]);
+          if (erro) C.erro = erro; else C.guardadaPara = C.dias;
+          if (st.fase === 'confirmacao') { if (erro) { toast(erro, 'err'); telaMensagem(); } else telaConfirmacao(); }
+        });
+      }
+      corpo.append(
+        h('dl', { class: 'fila-resumo' },
+          h('dt', { text: 'Mensagem' }), h('dd', { text: ROTULO_TIPO[st.tipo] + (contagem && contagemOk() ? ' (' + window.COMPARTILHAR.fraseContagem(C.dias).texto + ')' : '') }),
+          h('dt', { text: 'Quem recebe' }), h('dd', { text: n ? plural(n, 'mensagem', 'mensagens') + (st.semTel.length ? ' · ' + plural(st.semTel.length, 'sem telefone fica de fora', 'sem telefone ficam de fora') : '') : 'Ninguém marcado' })),
+        opc.grupoFixo ? h('label', { class: 'rot', text: 'Quem do grupo recebe' }) : vazio(), blocoGrupo,
+        n && !opc.grupoFixo ? quem : vazio(),
+        it0 ? h('div', { class: 'wa-previa-rot', text: 'Como chega no WhatsApp (para ' + it0.nome + ')' }) : vazio(),
+        it0 ? h('div', { class: 'fila-bolha', html: whatsappParaHtml(textoDe(it0)) }) : vazio(),
+        celular ? vazio() : h('label', { class: 'rot', text: 'Como enviar' }), celular ? vazio() : metodo,
+        celular ? vazio() : h('div', { class: 'dica-campo', text: met === 'app' ? 'Mais rápido (não recarrega nada), mas exige o WhatsApp instalado no computador. Em algumas versões do aplicativo para computador, emojis podem não chegar; se acontecer, use o WhatsApp Web.' : 'Funciona em qualquer computador. Cada mensagem recarrega o WhatsApp Web na mesma aba.' }),
+        instrucao);
+      montarRodape([
+        { rotulo: '← Voltar', esquerda: true, fn: () => (fixo ? telaMensagem() : telaDestinatarios()) },
+        { rotulo: 'Cancelar', fn: fecharDialogo },
+        { rotulo: !imagemPronta ? 'Preparando a imagem…' : n ? 'Ir para o WhatsApp' + (n > 1 ? ' (1 de ' + n + ')' : '') : 'Marque quem vai receber', prim: true, desativado: !n || !imagemPronta, fn: () => {
+          if (!n || !imagemPronta || avancando) return;
+          // abre já a primeira mensagem (sem espera, para o navegador não bloquear) e guarda o texto padrão em seguida
+          st.fase = 'envio'; st.i = 0; st.estado = {};
+          if (!abrirWhatsappDaFila(st.itens[0], textoDe(st.itens[0]))) { st.fase = 'confirmacao'; return; }
+          guardarPadrao();
+          registrarAberto();
+        } }]);
+      foco();
+    };
+    // guarda o texto como padrão (o mesmo campo que o Painel › Mensagens padrão mostra), se a pessoa marcou
+    const guardarPadrao = () => {
+      const marcado = st.tipo === 'contagem' ? C.guardar : st.guardarLembrete;
+      if (!marcado) return;
+      const chave = { convite: 'config.mensagem_template', lembrete: 'config.mensagem_lembrete', contagem: 'config.mensagem_contagem' }[st.tipo];
+      const campo = { convite: 'mensagemTemplate', lembrete: 'mensagemLembrete', contagem: 'mensagemContagem' }[st.tipo];
+      const texto = st.texto;
+      api('/api/admin/conteudo', 'POST', { [chave]: texto }).then((d) => { if (!d.erro) { if (ultimoPainelDados) ultimoPainelDados[campo] = texto; toast('Texto padrão guardado'); } });
+      if (st.tipo === 'contagem') C.guardar = false; else st.guardarLembrete = false;
     };
 
     const proximoPendente = (de) => {
@@ -3173,11 +3264,24 @@
       for (let k = 0; k < st.itens.length; k++) if (!st.estado[k]) return k;
       return -1;
     };
+    const avancar = () => { const n = proximoPendente(st.i); if (n === -1) { st.fase = 'fim'; telaFim(); } else { st.i = n; telaEnvio(); } };
+    // marca a mensagem atual como aberta no WhatsApp e, meio segundo depois, passa para a próxima
+    const registrarAberto = () => {
+      avancando = true;
+      const it = st.itens[st.i];
+      st.estado[st.i] = 'enviado'; marcarEnviadoFila(it.chave);
+      st.ultimo = it.nome;
+      setTimeout(() => { avancando = false; if (st.fase !== 'fechada') avancar(); }, 500);
+    };
     const telaEnvio = () => {
       montarPassos(0, []); dlgEvento.dataset.fixo = '1';
       const corpo = corpoDialogo(); corpo.classList.remove('fila-cfg');
       const feitos = Object.values(st.estado).length;
       const it = st.itens[st.i];
+      // o aviso principal: depois de enviar no WhatsApp, voltar para cá para mandar a próxima
+      corpo.appendChild(h('div', { class: 'fila-volta forte', role: 'status' },
+        h('b', { text: st.ultimo ? 'Enviou para ' + st.ultimo + '? Então siga para a próxima.' : 'Pronto para a próxima mensagem.' }),
+        h('span', { text: 'Aperte Enviar no WhatsApp e volte para ' + (ehCelular() ? 'este navegador' : 'esta aba') + '. Depois toque em "Abrir no WhatsApp" abaixo para mandar a mensagem para ' + it.nome + '.' })));
       corpo.appendChild(h('div', { class: 'hint', style: 'margin:0 0 4px;font-weight:700;', text: 'Mensagem ' + (st.i + 1) + ' de ' + st.itens.length + ' · ' + feitos + ' já tratadas' }));
       corpo.appendChild(h('div', { class: 'fila-prog' }, h('i', { style: 'width:' + Math.round((feitos / st.itens.length) * 100) + '%' })));
       corpo.appendChild(h('div', { class: 'fila-atual' },
@@ -3191,7 +3295,6 @@
         lista.appendChild(b);
       });
       corpo.appendChild(lista);
-      const avancar = () => { const n = proximoPendente(st.i); if (n === -1) { st.fase = 'fim'; telaFim(); } else { st.i = n; telaEnvio(); } };
       montarRodape([
         { rotulo: '← Voltar', esquerda: true, desativado: st.i === 0, fn: () => { if (avancando) return; st.i = Math.max(0, st.i - 1); telaEnvio(); } },
         { rotulo: 'Pular', esquerda: true, fn: () => { if (avancando) return; st.estado[st.i] = st.estado[st.i] || 'pulado'; avancar(); } },
@@ -3199,9 +3302,7 @@
         { rotulo: 'Abrir no WhatsApp e ir para o próximo →', prim: true, fn: () => {
           if (avancando) return;
           if (!abrirWhatsappDaFila(it, textoDe(it))) return;
-          avancando = true;
-          st.estado[st.i] = 'enviado'; marcarEnviadoFila(it.chave);
-          setTimeout(() => { avancando = false; if (st.fase !== 'fechada') avancar(); }, 500);
+          registrarAberto();
         } },
       ]);
       foco();
@@ -3210,13 +3311,14 @@
       montarPassos(0, []); delete dlgEvento.dataset.fixo;
       const corpo = corpoDialogo(); corpo.classList.remove('fila-cfg');
       const env = Object.values(st.estado).filter((x) => x === 'enviado').length, pul = Object.values(st.estado).filter((x) => x === 'pulado').length;
+      const uma = st.itens.length === 1;
       corpo.append(h('div', { class: 'sucesso-selo', html: ICONES.ok }),
-        h('p', { style: 'text-align:center;font-size:16px;font-weight:700;margin:0 0 6px;', text: 'Fila concluída' }),
-        h('p', { style: 'text-align:center;color:var(--ink-soft);margin:0;', text: plural(env, 'mensagem aberta no WhatsApp', 'mensagens abertas no WhatsApp') + (pul ? ' · ' + plural(pul, 'pulada', 'puladas') : '') + '. Quem recebeu fica fora das próximas filas por 24 horas.' }));
+        h('p', { style: 'text-align:center;font-size:16px;font-weight:700;margin:0 0 6px;', text: uma ? 'Mensagem aberta no WhatsApp' : 'Fila concluída' }),
+        h('p', { style: 'text-align:center;color:var(--ink-soft);margin:0;', text: (uma ? 'Aperte Enviar no WhatsApp para concluir.' : plural(env, 'mensagem aberta no WhatsApp', 'mensagens abertas no WhatsApp') + (pul ? ' · ' + plural(pul, 'pulada', 'puladas') : '') + '. Confira no WhatsApp se a última foi enviada.') + ' Quem recebeu fica fora das próximas filas por 24 horas.' }));
       montarRodape([{ rotulo: 'Fechar', prim: true, fn: fecharDialogo }]);
     };
-    abrirDialogo({ titulo: opc.titulo || 'Enviar pelo WhatsApp', largura: '560px', aoFechar: () => { st.fase = 'fechada'; if (st.contagem.previa) URL.revokeObjectURL(st.contagem.previa); delete dlgEvento.dataset.fixo; carregarPainel(); } });
-    if (st.tipo === 'contagem') prepararContagem(); else telaConfig();
+    abrirDialogo({ titulo: opc.titulo || 'Enviar pelo WhatsApp', largura: '560px', aoFechar: () => { st.fase = 'fechada'; if (C.previa) URL.revokeObjectURL(C.previa); delete dlgEvento.dataset.fixo; carregarPainel(); } });
+    if (st.tipo === 'contagem') prepararContagem(); else telaMensagem();
   }
 
   function gruposVisiveisPainel() {
@@ -3606,7 +3708,7 @@
   // texto editável). Por padrão uma mensagem para o grupo; em "Escolher pessoas" dá para mandar para alguém específico dele.
   function abrirFilaGrupo(g) {
     const pessoas = g.membros.map((c) => ({ c, g }));
-    abrirFilaEnvio({ titulo: 'Enviar para ' + g.nome, entradas: pessoas, pessoasEscolha: pessoas, rotuloLista: g.nome, porGrupoPadrao: true, tipoInicial: 'convite' });
+    abrirFilaEnvio({ titulo: 'Enviar para ' + g.nome, entradas: pessoas, pessoasEscolha: pessoas, rotuloLista: g.nome, grupoFixo: true, porGrupoPadrao: true, tipoInicial: 'convite' });
   }
   document.getElementById('p-busca').addEventListener('input', desenharGrupos);
 
