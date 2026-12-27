@@ -2471,7 +2471,7 @@
         const t1 = document.createElement('span'); t1.textContent = 'Para mudar a resposta depois, guarde o seu link particular: ';
         const a = document.createElement('a'); a.href = url; a.textContent = url;
         const t2 = document.createElement('strong'); t2.className = 'rsvp-link-aviso';
-        t2.textContent = 'Não repasse este link: quem tiver ele vê os nomes que você enviou. Para convidar alguém, mande o endereço do convite: ' + location.origin + location.pathname.replace(/\/e\/[^/]+\/?$/, '/');
+        t2.textContent = 'Não repasse este link: quem tiver ele vê os nomes que você enviou.';
         const outra = document.createElement('button'); outra.type = 'button'; outra.className = 'pill outline small rsvp-add'; outra.id = 'rsvpOutra'; outra.textContent = 'Fazer outra confirmação';
         outra.addEventListener('click', function () {
           // celular compartilhado: esquece a resposta desta aba e abre o formulário vazio
