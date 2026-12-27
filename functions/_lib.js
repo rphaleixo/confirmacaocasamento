@@ -98,6 +98,17 @@ async function codigoLivre(db) {
   return codigo;
 }
 export async function gerarCodigoUnico(db) { return codigoLivre(db); }
+// Código longo e sorteado com criptografia (link único): ninguém adivinha o de outra pessoa. 24 caracteres de 32 possíveis
+// = 120 bits. Vale como código de grupo em todo o resto (as rotas aceitam qualquer tamanho).
+const SECRETO_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export async function gerarCodigoSecreto(db) {
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    const codigo = Array.from(bytes, (b) => SECRETO_CHARS[b & 31]).join('');
+    const g = await db.prepare('SELECT 1 FROM grupos WHERE codigo = ?').bind(codigo).first();
+    if (!g) return codigo;
+  }
+}
 export async function gerarCodigoIndividual(db) { return codigoLivre(db); }
 
 // Como a pessoa é chamada nas comunicações: [tratamento] + (como chamar || primeiro nome)

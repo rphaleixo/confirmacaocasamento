@@ -1,9 +1,10 @@
 // Confirmação pelo LINK ÚNICO do evento (Confirmação de presença › "Link único: todos confirmam pelo mesmo link").
 // Público, sem código: quem abre o endereço do evento informa quem vai (nome, adulto ou criança, resposta e, se o evento
-// pede, os dados da portaria). Cada envio vira um grupo novo no painel, com um código próprio que volta para o navegador:
-// com ele a pessoa vê e muda a própria resposta depois (pelo fluxo normal de /api/rsvp).
+// pede, os dados da portaria). Cada envio vira um grupo novo no painel, com um código longo e sorteado que volta só para
+// o navegador de quem enviou: com ele a pessoa vê e muda a própria resposta (pelo fluxo normal de /api/rsvp). O endereço
+// geral nunca mostra resposta de ninguém.
 //   POST ?e=<evento>  body: { responsavel, contatoResponsavel, pessoas: [{ nome, tipo, resposta, cpf? }], veiculo? }
-import { jsonResponse, resolverEvento, eventoNaoEncontrado, gerarCodigoUnico, recalcularStatusGrupo } from '../_lib.js';
+import { jsonResponse, resolverEvento, eventoNaoEncontrado, gerarCodigoSecreto, recalcularStatusGrupo } from '../_lib.js';
 import PORTARIA from '../../portaria.js';
 
 const RESPOSTAS = ['sim', 'nao_sei', 'nao'];
@@ -67,7 +68,7 @@ export async function onRequestPost({ request, env }) {
     if (!igual) break;
     nomeGrupo = responsavel + ' (' + n + ')';
   }
-  const codigo = await gerarCodigoUnico(db);
+  const codigo = await gerarCodigoSecreto(db); // longo e sorteado: o link particular de quem respondeu não é adivinhável
   const agora = new Date().toISOString();
   // tudo numa só gravação: o grupo e as pessoas entram juntos, ou nada entra
   const comandos = [

@@ -44,7 +44,7 @@ try {
   const antes = (await api('GET', '/api/admin/painel', null, slug)).convidados.length;
   verificar('L4e envios recusados não criam nada', 0, antes);
   const ok1 = await inscrever(valido);
-  verificar('L5 envio completo é aceito e devolve o código do grupo criado', { ok: true, temCodigo: true }, { ok: !!ok1.ok, temCodigo: /^[A-Z0-9]{6}$/.test(ok1.codigo || '') });
+  verificar('L5 envio completo é aceito e devolve um código longo (24 caracteres, impossível de adivinhar)', { ok: true, temCodigo: true }, { ok: !!ok1.ok, temCodigo: /^[A-Z0-9]{24}$/.test(ok1.codigo || '') });
   const pn = (await api('GET', '/api/admin/painel', null, slug)).convidados;
   const maria = pn.find((c) => c.nome === 'Maria Souza'), joao = pn.find((c) => c.nome === 'Joao Souza');
   verificar('L6 o grupo aparece no painel com o nome de quem respondeu, as respostas e os dados da portaria',
@@ -73,7 +73,7 @@ try {
   await page.locator('.rsvp-ins').first().locator('xpath=..').locator('input[value="sim"]').check(); await page.waitForTimeout(200);
   await page.click('#rsvpSubmitBtn'); await page.waitForTimeout(600);
   verificar('L10 sem nome, o convite avisa no campo e não envia', { posts: 0, erroNome: true }, { posts, erroNome: await page.locator('[id^="rsvpDocNome-"][id$="-erro"]:visible').count() === 1 });
-  const nomes = page.locator('.rsvp-ins input[type=text]');
+  const nomes = page.locator('input[id^="rsvpDocNome-"]');
   await nomes.nth(0).fill('Ana Maria Lima');
   await page.fill('input[id^="rsvpDocCpf-"]', CPF_B);
   await page.click('#rsvpAddPessoa'); await page.waitForTimeout(300);
@@ -85,22 +85,50 @@ try {
   await page.click('#rsvpSubmitBtn'); await page.waitForTimeout(600);
   verificar('L12 a conferência mostra as duas pessoas antes de enviar', { conferencia: true, nomes: true }, await page.evaluate(() => { const t = document.getElementById('rsvpNinguem').innerText; return { conferencia: !document.getElementById('rsvpNinguem').hidden, nomes: /Ana Maria Lima/.test(t) && /Beto Lima/.test(t) }; }));
   await page.click('#rsvpNinguemEnviar'); await page.waitForTimeout(2500);
-  const guardado = await page.evaluate((s) => localStorage.getItem('inscricao:' + s), slug);
-  verificar('L13 enviado: sucesso com o resumo vindo do servidor, o link próprio e o código guardado no aparelho',
-    { posts: 1, sucesso: true, resumo: true, link: true, guardado: true },
+  const guardado = await page.evaluate((s) => sessionStorage.getItem('inscricao:' + s), slug);
+  const noAparelho = await page.evaluate((s) => localStorage.getItem('inscricao:' + s), slug);
+  verificar('L13 enviado: sucesso com o resumo, o link particular com o aviso de não repassar, e o código guardado só nesta aba',
+    { posts: 1, sucesso: true, resumo: true, link: true, guardado: true, aviso: true, noAparelho: null },
     { posts, sucesso: await page.isVisible('#rsvpSucesso'), resumo: /Ana Maria Lima · Vai/.test(await page.textContent('#rsvpResumo')) && /Beto Lima · Vai/.test(await page.textContent('#rsvpResumo')),
-      link: (await page.textContent('#rsvpLinkProprio')).includes('?c=' + guardado), guardado: /^[A-Z0-9]{6}$/.test(guardado || '') });
+      link: (await page.textContent('#rsvpLinkProprio')).includes('?c=' + guardado), guardado: /^[A-Z0-9]{24}$/.test(guardado || ''), aviso: /Não repasse este link/.test(await page.textContent('#rsvpLinkProprio')), noAparelho });
   await page.goto(BASE + '/e/' + slug + '/'); await page.waitForTimeout(3000);
-  verificar('L14 ao voltar ao mesmo endereço, o aparelho mostra a resposta já enviada, e não um formulário vazio', { sucesso: true, form: false, alterar: true },
+  verificar('L14 recarregando a mesma aba, aparece a resposta já enviada', { sucesso: true, form: false, alterar: true },
     { sucesso: await page.isVisible('#rsvpSucesso'), form: await page.isVisible('#rsvpForm'), alterar: await page.isVisible('#rsvpAlterar') });
   await page.click('#rsvpAlterar'); await page.waitForTimeout(400);
   verificar('L14b "Alterar minha resposta" abre as pessoas já cadastradas (sem campo de nome para reescrever)', { pessoas: 2, cartoesDeNome: 0 }, { pessoas: await page.locator('.rsvp-pessoa').count(), cartoesDeNome: await page.locator('.rsvp-ins').count() });
   verificar('L15 o formulário cabe em 390 px sem rolagem lateral', false, await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth));
+  // PRIVACIDADE: outra aba ou outro aparelho com o endereço geral nunca vê a resposta de ninguém
+  const outraAba = await ctx.newPage();
+  await outraAba.goto(BASE + '/e/' + slug + '/'); await outraAba.waitForTimeout(3000);
+  const telaOutra = await outraAba.textContent('#rsvp');
+  verificar('L15b PRIVACIDADE: outra aba no mesmo aparelho, com o endereço geral, mostra o formulário vazio e nenhum nome enviado',
+    { form: true, sucesso: false, nomes: false, saudacao: false },
+    { form: await outraAba.isVisible('#rsvpForm'), sucesso: await outraAba.isVisible('#rsvpSucesso'), nomes: /Ana Maria Lima|Beto Lima/.test(telaOutra + await outraAba.textContent('#heroConvite')), saudacao: await outraAba.isVisible('#heroConvite') });
+  await outraAba.close();
+  const outroCel = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await outroCel.goto(BASE + '/e/' + slug + '/'); await outroCel.waitForTimeout(3000);
+  verificar('L15c PRIVACIDADE: outro aparelho com o endereço geral também não vê nada de ninguém', { form: true, nomes: false }, { form: await outroCel.isVisible('#rsvpForm'), nomes: /Ana Maria Lima|Beto Lima/.test(await outroCel.textContent('body')) });
+  await outroCel.context().close();
+  // de volta à primeira aba: "Fazer outra confirmação" esquece a resposta (celular compartilhado)
+  await page.click('#rsvpAlterar').catch(() => {});
+  await page.goto(BASE + '/e/' + slug + '/'); await page.waitForTimeout(3000);
+  await page.click('#rsvpOutra'); await page.waitForTimeout(500);
+  verificar('L15d "Fazer outra confirmação" abre o formulário vazio, sem nomes da confirmação anterior e sem o código guardado',
+    { form: true, cartoes: 1, nomeVazio: '', semNomes: true, guardado: null },
+    { form: await page.isVisible('#rsvpForm'), cartoes: await page.locator('.rsvp-ins').count(), nomeVazio: await page.locator('input[id^="rsvpDocNome-"]').first().inputValue(), semNomes: !/Ana Maria Lima|Beto Lima/.test(await page.textContent('#rsvp') + (await page.isVisible('#heroConvite') ? await page.textContent('#heroConvite') : '')), guardado: await page.evaluate((s) => sessionStorage.getItem('inscricao:' + s), slug) });
+  // layout: CPF desde o começo e a pergunta de presença separada do "É criança"
+  verificar('L15e o CPF aparece desde o começo (antes de escolher a resposta) e a pergunta "vai à festa?" fica acima das respostas',
+    { cpf: true, pergunta: 'Você vai à festa?', ordem: true },
+    await page.evaluate(() => { const card = document.querySelector('.rsvp-pessoa'); const cpf = card.querySelector('input[id^="rsvpDocCpf-"]'); const perg = card.querySelector('.rsvp-ins-pergunta'); const chk = card.querySelector('input[type=checkbox]'); const ops = card.querySelector('.rsvp-opcoes');
+      const antes = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return { cpf: !!cpf && cpf.offsetParent !== null, pergunta: perg && perg.textContent, ordem: antes(chk, perg) && antes(perg, ops) }; }));
+  await page.locator('input[id^="rsvpDocNome-"]').first().fill('Raphael da Costa');
+  verificar('L15f a pergunta usa o primeiro nome digitado', 'Raphael vai à festa?', await page.textContent('.rsvp-ins-pergunta'));
   // código guardado que não vale mais: volta ao formulário vazio
-  await page.evaluate((s) => localStorage.setItem('inscricao:' + s, 'ZZZZZZ'), slug);
+  await page.evaluate((s) => sessionStorage.setItem('inscricao:' + s, 'ZZZZZZ'), slug);
   await page.goto(BASE + '/e/' + slug + '/'); await page.waitForTimeout(3000);
   verificar('L16 código guardado que não vale mais: o convite volta ao formulário do link único', { form: true, erro: false, guardado: null },
-    { form: await page.isVisible('#rsvpForm'), erro: await page.isVisible('#rsvpErro'), guardado: await page.evaluate((s) => localStorage.getItem('inscricao:' + s), slug) });
+    { form: await page.isVisible('#rsvpForm'), erro: await page.isVisible('#rsvpErro'), guardado: await page.evaluate((s) => sessionStorage.getItem('inscricao:' + s), slug) });
 
   // ---------- painel: CPF repetido ----------
   const adm = await browser.newContext({ viewport: { width: 1366, height: 800 } });
