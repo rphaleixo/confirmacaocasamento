@@ -270,6 +270,22 @@ const MIGRACOES = [
       return ['ALTER TABLE eventos ADD COLUMN assistente_passo TEXT', 'ALTER TABLE eventos ADD COLUMN assistente_concluido INTEGER NOT NULL DEFAULT 0'];
     },
   },
+  {
+    // dados para a portaria (locais com entrada controlada): nome completo como no documento, CPF e o carro em que a pessoa chega
+    id: '016-dados-portaria',
+    async comandos(db) {
+      if (!(await tabelaExiste(db, 'convidados'))) return null;
+      const tem = await db.prepare("SELECT 1 AS ok FROM pragma_table_info('convidados') WHERE name = 'cpf'").first();
+      if (tem) return null;
+      return [
+        'ALTER TABLE convidados ADD COLUMN nome_documento TEXT',
+        'ALTER TABLE convidados ADD COLUMN cpf TEXT',
+        'ALTER TABLE convidados ADD COLUMN veiculo TEXT',
+        'ALTER TABLE convidados ADD COLUMN veiculo_placa TEXT',
+        'ALTER TABLE convidados ADD COLUMN veiculo_modelo TEXT',
+      ];
+    },
+  },
 ];
 
 let emAndamento = null; // uma verificação por instância do worker

@@ -1,4 +1,5 @@
 import { removerPessoas } from '../../_removidos.js';
+import PORTARIA from '../../../portaria.js';
 import { jsonResponse, recalcularStatusGrupo, resolverEvento, eventoNaoEncontrado } from '../../_lib.js';
 
 const limpar = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -61,6 +62,17 @@ export async function onRequestPatch({ request, env }) {
   const nome = payload.nome !== undefined ? String(payload.nome).trim() : atual.nome;
   if (!nome) return jsonResponse({ erro: 'O convidado precisa de um nome.' }, 400);
   const tipo = payload.tipo === undefined ? atual.tipo : payload.tipo === 'crianca' ? 'crianca' : 'adulto';
+  // dados para a portaria corrigidos pelo anfitrião (ex.: recebidos pelo WhatsApp). Em branco apaga; preenchidos, são conferidos.
+  let nomeDocumento = atual.nome_documento, cpf = atual.cpf;
+  if (payload.nomeDocumento !== undefined) {
+    nomeDocumento = PORTARIA.limparNome(payload.nomeDocumento) || null;
+    if (nomeDocumento && !PORTARIA.nomeCompletoValido(nomeDocumento)) return jsonResponse({ erro: 'Escreva o nome completo, como está no documento (nome e sobrenome).' }, 400);
+  }
+  if (payload.cpf !== undefined) {
+    cpf = PORTARIA.digitos(payload.cpf) || null;
+    if (cpf && !PORTARIA.cpfValido(cpf)) return jsonResponse({ erro: 'O CPF não confere. Confira os números.' }, 400);
+  }
+  await db.prepare('UPDATE convidados SET nome_documento = ?, cpf = ? WHERE id = ?').bind(nomeDocumento, cpf, id).run();
   await db
     .prepare('UPDATE convidados SET nome = ?, telefone = ?, tipo = ?, como_chamar = ?, tratamento = ? WHERE id = ?')
     .bind(

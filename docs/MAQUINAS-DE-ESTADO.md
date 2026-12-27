@@ -151,11 +151,18 @@ Criação de evento: o endereço (slug) é único; pedidos simultâneos para o m
 
 Não testado: a conferência do token do Google (precisa de uma conta e de um Client ID reais).
 
+### 20. Dados para a portaria (entrada controlada)
+
+Fonte única: `portaria.js` (o convite, o painel e o servidor usam o mesmo arquivo). Desligada por padrão; liga em Site › Conteúdo › Confirmação de presença ("Pedir dados para a portaria").
+
+Por pessoa: sem dados → completos (nome completo como no documento e CPF; CPF opcional para criança) → apagados (quando a pessoa passa a "Não vai" ou "Não sei"). Carro (se o evento pergunta): não informado → com carro (placa e modelo) | sem carro; vale para todos que vão pelo mesmo link. O servidor recusa o envio inteiro se faltar algo de quem vai (nada é gravado). O CPF só sai inteiro para o anfitrião (painel e "Lista da portaria"); quem abre o link vê só o meio do número, e um CPF em branco no reenvio mantém o já informado. O anfitrião pode completar ou corrigir nome e CPF em Editar convidado.
+
 ## Testes
 
 Todos usam só o Node (e o Playwright, para o painel no navegador).
 
-- `node --test testes/*.test.mjs`: regra da situação do grupo e da pessoa (sem servidor).
+- `node --test testes/*.test.mjs`: regras da situação do grupo e da pessoa, e dos dados para a portaria (sem servidor).
+- `PLAYWRIGHT_PATH=<pasta node_modules do Playwright> node testes/portaria.mjs [url]`: dados para a portaria pela API e no navegador (validação, CPF mascarado, apagar ao desistir, lista da portaria). Só roda em localhost.
 - `node testes/api-estados.mjs [url] [slug]`: transições de grupo e respostas pela API real (precisa do servidor local; veja o README).
 - `node testes/api-acesso.mjs [url] [slug]`: convite e código de troca (inclusive usados ao mesmo tempo), revogação, criação de evento e lembranças. Cria eventos de teste, por isso só roda em localhost.
 - `PLAYWRIGHT_PATH=<pasta node_modules do Playwright> node testes/envio-especifico.mjs [url]`: passos da janela de envio (fila, pessoa e grupo), confirmação, aviso de voltar ao navegador e "Escolher pessoas". Só roda em localhost.

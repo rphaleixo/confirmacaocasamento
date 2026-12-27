@@ -74,6 +74,7 @@
 <script src="/ancoras.js"></script>
 <script src="/datas.js"></script>
 <script src="/html-seguro.js"></script>
+<script src="/portaria.js"></script>
 <style>
   :root{
     /* ===== paleta editável pela aba Site › Cores do painel — os 5 tokens abaixo ===== */
@@ -485,6 +486,16 @@
   .rsvp-input[aria-invalid=true]{border-color:var(--ink);}
   .campo-erro{font-size:12.5px;color:var(--ink);margin-top:6px;display:flex;gap:6px;align-items:center;}
   .campo-erro::before{content:'!';display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--cream);font-size:10px;font-weight:700;flex-shrink:0;}
+  /* dados para a portaria: aviso, campos de quem vai e o carro */
+  .rsvp-portaria{text-align:left;font-size:13.5px;line-height:1.55;color:var(--ink);background:color-mix(in srgb, var(--gold) 12%, var(--cream));border:1px solid color-mix(in srgb, var(--gold) 45%, transparent);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;margin:0 0 14px;}
+  .rsvp-portaria b{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;color:color-mix(in srgb, var(--gold) 45%, var(--ink));}
+  .rsvp-docs{margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);text-align:left;}
+  .rsvp-docs .rsvp-label{margin-top:10px;}
+  .rsvp-docs .rsvp-dica{font-size:12.5px;color:var(--ink-soft);margin:6px 0 0;line-height:1.45;}
+  .rsvp-carro{border:none;margin:18px 0 0;padding:0;min-width:0;text-align:left;}
+  .rsvp-carro legend{padding:0;}
+  .rsvp-opcoes.duas{grid-template-columns:repeat(2,1fr);}
+  .rsvp-conf-portaria{display:block;text-align:left;font-size:13px;margin:4px 0 6px;color:var(--ink-soft);line-height:1.5;}
   .rsvp-ninguem{margin-top:16px;padding:16px;border-radius:14px;border:1.5px dashed var(--wine-soft);text-align:center;font-size:13.5px;line-height:1.55;}
   .rsvp-ninguem .acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
   .rsvp-ninguem .acoes > *{flex:1 1 140px;}
@@ -801,9 +812,27 @@
         <div class="rsvp-aviso" id="rsvpJaRespondeu" hidden><span class="ic" aria-hidden="true">✓</span><span>Já recebemos uma resposta deste convite. Se algo mudou, é só ajustar abaixo e enviar de novo.</span></div>
         <h3 class="rsvp-grupo" id="rsvpGrupoNome"></h3>
         <p class="rsvp-instrucao" id="rsvpInstrucao">Para cada pessoa, escolha: Sim, Não sei ou Não.</p>
+        <div class="rsvp-portaria" id="rsvpPortaria" role="note" hidden><b id="rsvpPortariaTitulo"></b><span id="rsvpPortariaTexto"></span></div>
         <div id="rsvpListaConvidados" class="rsvp-lista"></div>
         <div class="campo-erro" id="rsvpFaltaResposta" hidden>Escolha uma opção para cada pessoa.</div>
         <div class="rsvp-atalhos"><span id="rsvpContagem" aria-live="polite"></span><button type="button" class="link-btn" id="rsvpTodos">Todos vão</button></div>
+
+        <fieldset class="rsvp-carro" id="rsvpCarro" hidden>
+          <legend class="rsvp-label" id="rsvpCarroPergunta">Vocês vão de carro?</legend>
+          <div class="rsvp-opcoes duas" role="radiogroup" aria-labelledby="rsvpCarroPergunta">
+            <label class="rsvp-op sim"><input type="radio" name="rsvp-carro" value="sim"><span>Sim, de carro</span></label>
+            <label class="rsvp-op nao"><input type="radio" name="rsvp-carro" value="nao"><span>Não (táxi, aplicativo ou carona)</span></label>
+          </div>
+          <div class="campo-erro" id="rsvpCarroErro" hidden></div>
+          <div id="rsvpCarroDados" hidden>
+            <label class="rsvp-label" for="rsvpPlaca">Placa do carro</label>
+            <input class="rsvp-input" id="rsvpPlaca" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1D23" maxlength="8" aria-describedby="rsvpPlacaErro">
+            <div class="campo-erro" id="rsvpPlacaErro" hidden></div>
+            <label class="rsvp-label" for="rsvpModelo">Modelo e cor</label>
+            <input class="rsvp-input" id="rsvpModelo" type="text" autocomplete="off" placeholder="Ex.: Onix branco" maxlength="40" aria-describedby="rsvpModeloErro">
+            <div class="campo-erro" id="rsvpModeloErro" hidden></div>
+          </div>
+        </fieldset>
 
         <label class="rsvp-label" for="rsvpResponsavel">Seu nome</label>
         <input class="rsvp-input" id="rsvpResponsavel" type="text" placeholder="Quem está respondendo" autocomplete="name" required>
@@ -826,6 +855,7 @@
         <div class="selo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <p class="rsvp-sucesso-titulo" id="rsvpSucessoTexto">Presença confirmada! Obrigado 💛</p>
         <ul class="rsvp-resumo" id="rsvpResumo"></ul>
+        <p class="rsvp-ate" id="rsvpPortariaOk" hidden></p>
         <p class="rsvp-ate" id="rsvpAte" hidden></p>
         <div class="rsvp-proximos" id="rsvpProximos">
           <a class="pill solid small" id="rsvpAgenda" href="#" target="_blank" rel="noopener">Salvar na agenda</a>
@@ -2022,7 +2052,11 @@
     carregando.hidden = false;
 
     const ROTULO = { sim: 'Vai', nao_sei: 'Não sei', nao: 'Não vai' };
-    let pessoas = [];           // { id, nome, tipo, chamar, resposta }
+    let pessoas = [];           // { id, nome, tipo, chamar, resposta } e, com a portaria ligada, { nomeDocumento, temCpf, cpfMascarado, cpfNovo }
+    // Dados para a portaria (regra em /portaria.js): quem vai informa nome completo e CPF; o carro vale para todos deste link
+    const P = window.PORTARIA;
+    const portariaOn = P.ativa(conteudo), veiculoOn = P.perguntaVeiculo(conteudo);
+    const carro = { vai: undefined, placa: '', modelo: '' };
     let contexto = { escopo: 'grupo', adultosNoGrupo: 0, outrosAdultosSim: 0, prazoEncerrado: false };
 
     // "Ana, Beto e Carla": lista de nomes para a saudação
@@ -2044,13 +2078,84 @@
         [['sim', 'Sim'], ['nao_sei', 'Não sei'], ['nao', 'Não']].forEach(function (op) {
           const lab = document.createElement('label'); lab.className = 'rsvp-op ' + (op[0] === 'nao_sei' ? 'talvez' : op[0]);
           const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'rsvp-' + p.id; inp.value = op[0]; inp.checked = p.resposta === op[0]; inp.disabled = contexto.prazoEncerrado;
-          inp.addEventListener('change', function () { p.resposta = op[0]; card.classList.remove('sem-resposta'); $('rsvpFaltaResposta').hidden = true; esconderAviso(); atualizarContagem(); });
+          inp.addEventListener('change', function () { p.resposta = op[0]; card.classList.remove('sem-resposta'); $('rsvpFaltaResposta').hidden = true; esconderAviso(); atualizarContagem(); const docs = card.querySelector('.rsvp-docs'); if (docs) docs.hidden = p.resposta !== 'sim'; atualizarCarro(); });
           const sp = document.createElement('span'); sp.textContent = op[1];
           lab.append(inp, sp); grupo.appendChild(lab);
         });
         card.append(nome, grupo);
+        if (portariaOn) card.appendChild(camposPortaria(p));
         lista.appendChild(card);
       });
+    }
+    // nome completo e CPF de uma pessoa (aparecem só quando ela "vai")
+    function camposPortaria(p) {
+      const docs = document.createElement('div'); docs.className = 'rsvp-docs'; docs.hidden = p.resposta !== 'sim';
+      const idN = 'rsvpDocNome-' + p.id, idC = 'rsvpDocCpf-' + p.id;
+      const campo = function (id, rotulo, attrs) {
+        const lab = document.createElement('label'); lab.className = 'rsvp-label'; lab.htmlFor = id; lab.textContent = rotulo;
+        const inp = document.createElement('input'); inp.className = 'rsvp-input'; inp.id = id; inp.type = 'text'; inp.autocomplete = 'off';
+        Object.keys(attrs).forEach(function (k) { inp.setAttribute(k, attrs[k]); });
+        const erro = document.createElement('div'); erro.className = 'campo-erro'; erro.id = id + '-erro'; erro.hidden = true;
+        inp.setAttribute('aria-describedby', erro.id);
+        docs.append(lab, inp, erro);
+        return inp;
+      };
+      const quem = pessoas.length > 1 ? ' de ' + p.chamar : '';
+      const iNome = campo(idN, 'Nome completo' + quem + ' (como no documento)', { maxlength: '120', autocapitalize: 'words' });
+      // começa com o nome cadastrado quando ele já tem nome e sobrenome; a pessoa confere e corrige
+      if (p.nomeDocumento === undefined) p.nomeDocumento = P.nomeCompletoValido(p.nome) ? P.limparNome(p.nome) : '';
+      iNome.value = p.nomeDocumento;
+      iNome.addEventListener('input', function () { p.nomeDocumento = iNome.value; limparErro(iNome); });
+      const iCpf = campo(idC, (p.tipo === 'crianca' ? 'CPF (se tiver)' : 'CPF') + quem, { inputmode: 'numeric', maxlength: '14', placeholder: p.temCpf ? 'Já informado: ' + p.cpfMascarado : '000.000.000-00' });
+      iCpf.value = P.formatarCpf(p.cpfNovo || '');
+      iCpf.addEventListener('input', function () { iCpf.value = P.formatarCpf(iCpf.value); p.cpfNovo = P.digitos(iCpf.value); limparErro(iCpf); });
+      if (p.temCpf) { const d = document.createElement('p'); d.className = 'rsvp-dica'; d.textContent = 'O CPF já foi informado. Deixe em branco para manter, ou digite de novo para trocar.'; docs.appendChild(d); }
+      return docs;
+    }
+    function mostrarErroCampo(inp, texto) { const e = $(inp.id + '-erro') || $(inp.id + 'Erro'); if (e) { e.textContent = texto; e.hidden = false; } inp.setAttribute('aria-invalid', 'true'); }
+    function limparErro(inp) { const e = $(inp.id + '-erro') || $(inp.id + 'Erro'); if (e) e.hidden = true; inp.setAttribute('aria-invalid', 'false'); }
+    // o carro: só pergunta quando alguém deste link vai
+    function atualizarCarro() {
+      const caixa = $('rsvpCarro');
+      caixa.hidden = !(veiculoOn && pessoas.some(function (p) { return p.resposta === 'sim'; }));
+      $('rsvpCarroPergunta').textContent = pessoas.length > 1 ? 'Vocês vão de carro?' : 'Você vai de carro?';
+      caixa.querySelectorAll('input[name="rsvp-carro"]').forEach(function (r) { r.checked = (r.value === 'sim' && carro.vai === true) || (r.value === 'nao' && carro.vai === false); });
+      $('rsvpCarroDados').hidden = carro.vai !== true;
+    }
+    function prepararCarro() {
+      $('rsvpCarro').querySelectorAll('input[name="rsvp-carro"]').forEach(function (r) {
+        r.addEventListener('change', function () { carro.vai = r.value === 'sim'; $('rsvpCarroErro').hidden = true; atualizarCarro(); if (carro.vai) $('rsvpPlaca').focus(); });
+      });
+      const iPlaca = $('rsvpPlaca'), iModelo = $('rsvpModelo');
+      iPlaca.value = P.formatarPlaca(carro.placa); iModelo.value = carro.modelo;
+      iPlaca.addEventListener('input', function () { iPlaca.value = iPlaca.value.toUpperCase(); carro.placa = P.normalizarPlaca(iPlaca.value); limparErro(iPlaca); });
+      iPlaca.addEventListener('blur', function () { iPlaca.value = P.formatarPlaca(iPlaca.value); });
+      iModelo.addEventListener('input', function () { carro.modelo = iModelo.value; limparErro(iModelo); });
+    }
+    // confere os dados da portaria antes da conferência final; mostra o erro em cada campo e leva ao primeiro
+    function validarPortaria() {
+      if (!portariaOn) return true;
+      let primeiro = null;
+      const marcar = function (inp, texto) { mostrarErroCampo(inp, texto); if (!primeiro) primeiro = inp; };
+      pessoas.forEach(function (p) {
+        if (p.resposta !== 'sim') return;
+        const iNome = $('rsvpDocNome-' + p.id), iCpf = $('rsvpDocCpf-' + p.id);
+        if (!iNome || !iCpf) return;
+        const quem = p.chamar || p.nome;
+        if (!P.nomeCompletoValido(p.nomeDocumento)) marcar(iNome, 'Escreva o nome completo' + (pessoas.length > 1 ? ' de ' + quem : '') + ', como está no documento (nome e sobrenome).');
+        const d = P.digitos(p.cpfNovo);
+        if (d && !P.cpfValido(d)) marcar(iCpf, 'Esse CPF não confere. Confira os números.');
+        else if (!d && !p.temCpf && p.tipo !== 'crianca') marcar(iCpf, 'Falta o CPF' + (pessoas.length > 1 ? ' de ' + quem : '') + '.');
+      });
+      if (veiculoOn && pessoas.some(function (p) { return p.resposta === 'sim'; })) {
+        if (carro.vai !== true && carro.vai !== false) { $('rsvpCarroErro').textContent = 'Escolha se ' + (pessoas.length > 1 ? 'vocês vão' : 'você vai') + ' de carro.'; $('rsvpCarroErro').hidden = false; if (!primeiro) primeiro = $('rsvpCarro').querySelector('input'); }
+        else if (carro.vai) {
+          if (!P.placaValida(carro.placa)) marcar($('rsvpPlaca'), 'Confira a placa (ex.: ABC1D23 ou ABC-1234).');
+          if (!P.modeloValido(carro.modelo)) marcar($('rsvpModelo'), 'Escreva o modelo e a cor (ex.: Onix branco).');
+        }
+      }
+      if (primeiro) { primeiro.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { primeiro.focus({ preventScroll: true }); }, 350); return false; }
+      return true;
     }
     function atualizarContagem() {
       const vao = pessoas.filter(function (p) { return p.resposta === 'sim'; }).length;
@@ -2065,7 +2170,19 @@
         carregando.hidden = true;
         if (data.erro) { mostrarErro(data.erro + ' Se o problema continuar, peça o link de novo a quem te convidou.'); return; }
 
-        pessoas = data.convidados.map(function (c) { return { id: c.id, nome: c.nome, tipo: c.tipo, chamar: c.chamar || c.nome, resposta: c.resposta || null }; });
+        pessoas = data.convidados.map(function (c) {
+          const p = { id: c.id, nome: c.nome, tipo: c.tipo, chamar: c.chamar || c.nome, resposta: c.resposta || null };
+          if (portariaOn) { if (c.nomeDocumento) p.nomeDocumento = c.nomeDocumento; p.temCpf = !!c.temCpf; p.cpfMascarado = c.cpfMascarado || ''; p.cpfNovo = ''; }
+          return p;
+        });
+        if (portariaOn) {
+          $('rsvpPortariaTitulo').textContent = tOu('rsvp.portaria_titulo', P.TITULO_PADRAO);
+          $('rsvpPortariaTexto').textContent = tOu('rsvp.portaria_texto', P.TEXTO_PADRAO);
+          $('rsvpPortaria').hidden = false;
+          const c0 = data.portaria && data.portaria.carro;
+          if (c0) { carro.vai = !!c0.vai; carro.placa = P.normalizarPlaca(c0.placa); carro.modelo = c0.modelo || ''; }
+          prepararCarro();
+        }
         const adultos = pessoas.filter(function (p) { return p.tipo !== 'crianca'; });
         contexto = { escopo: data.escopo, adultosNoGrupo: data.adultosNoGrupo || adultos.length, outrosAdultosSim: data.outrosAdultosSim || 0, prazoEncerrado: !!data.prazoEncerrado };
 
@@ -2084,6 +2201,7 @@
 
         desenharPessoas();
         atualizarContagem();
+        atualizarCarro();
 
         if (contexto.prazoEncerrado) {
           // depois do prazo nada mais muda: mostra o que foi respondido (se houver) e avisa
@@ -2104,7 +2222,7 @@
 
     $('rsvpTodos').addEventListener('click', function () {
       pessoas.forEach(function (p) { p.resposta = 'sim'; });
-      desenharPessoas(); $('rsvpFaltaResposta').hidden = true; esconderAviso(); atualizarContagem();
+      desenharPessoas(); $('rsvpFaltaResposta').hidden = true; esconderAviso(); atualizarContagem(); atualizarCarro();
     });
 
     const inpNome = $('rsvpResponsavel'), inpTel = $('rsvpContato');
@@ -2128,7 +2246,12 @@
 
     function enviar() {
       erroBox.hidden = true;
-      const payload = { codigo: codigo, responsavel: inpNome.value.trim(), contatoResponsavel: inpTel.value.trim(), respostas: pessoas.map(function (p) { return { id: p.id, resposta: p.resposta }; }) };
+      const payload = { codigo: codigo, responsavel: inpNome.value.trim(), contatoResponsavel: inpTel.value.trim(), respostas: pessoas.map(function (p) {
+        const r = { id: p.id, resposta: p.resposta };
+        if (portariaOn && p.resposta === 'sim') { r.nomeDocumento = P.limparNome(p.nomeDocumento); r.cpf = P.digitos(p.cpfNovo); }
+        return r;
+      }) };
+      if (portariaOn && veiculoOn && pessoas.some(function (p) { return p.resposta === 'sim'; })) payload.veiculo = { vai: carro.vai, placa: carro.placa, modelo: P.limparModelo(carro.modelo) };
       const btns = [$('rsvpSubmitBtn'), $('rsvpNinguemEnviar')];
       const rotulo = $('rsvpSubmitBtn').textContent;
       btns.forEach(function (b) { b.disabled = true; }); $('rsvpSubmitBtn').textContent = 'Enviando…';
@@ -2138,6 +2261,12 @@
           btns.forEach(function (b) { b.disabled = false; }); $('rsvpSubmitBtn').textContent = rotulo;
           if (d && d.erro) { esconderAviso(); mostrarErro(d.erro); return; }
           esconderAviso();
+          // o CPF enviado passa a valer como "já informado" (a tela guarda só a versão mascarada); quem não vai perde os dados
+          if (portariaOn) pessoas.forEach(function (p) {
+            if (p.resposta === 'sim') { if (p.cpfNovo) { p.temCpf = true; p.cpfMascarado = P.mascararCpf(p.cpfNovo); p.cpfNovo = ''; } }
+            else { p.nomeDocumento = undefined; p.temCpf = false; p.cpfMascarado = ''; p.cpfNovo = ''; }
+          });
+          desenharPessoas();
           mostrarSucesso(false);
           avisar(pessoas.some(function (p) { return p.resposta === 'sim'; }) ? 'Presença confirmada. Obrigado!' : 'Resposta enviada. Obrigado por avisar!');
           const tit = $('rsvpSucesso').querySelector('[class*="titulo"]'); if (tit) { tit.setAttribute('tabindex', '-1'); setTimeout(function () { tit.focus({ preventScroll: true }); }, 400); }
@@ -2176,6 +2305,9 @@
         if (p.resposta === 'nao') li.className = 'nao'; else if (p.resposta === 'nao_sei') li.className = 'talvez';
         resumo.appendChild(li);
       });
+      const okP = $('rsvpPortariaOk');
+      okP.hidden = !(portariaOn && vao.length);
+      if (!okP.hidden) okP.textContent = 'Para a portaria: nome completo' + (vao.some(function (p) { return p.temCpf; }) ? ' e CPF' : '') + ' recebidos' + (veiculoOn ? (carro.vai ? '; carro ' + P.formatarPlaca(carro.placa) + ' (' + P.limparModelo(carro.modelo) + ')' : carro.vai === false ? '; sem carro' : '') : '') + '.';
       const ate = $('rsvpAte');
       if (somenteLeitura) { ate.textContent = 'O prazo para confirmar terminou: estas são as respostas registradas.'; ate.hidden = false; }
       else { ate.textContent = 'Você pode mudar as respostas' + ateQuando() + '.'; ate.hidden = !prazoCompleto(); }
@@ -2214,6 +2346,7 @@
         const primeiro = lista.querySelector('.sem-resposta'); if (primeiro) primeiro.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
+      if (!validarPortaria()) return;
       // Toda resposta passa por uma conferência antes de ser enviada (vai, não vai ou não sei): o convidado vê o que marcou e confirma
       const sim = pessoas.filter(function (p) { return p.resposta === 'sim'; });
       const individual = contexto.escopo === 'individual';
@@ -2229,7 +2362,13 @@
       } else {
         aviso = pessoas.some(function (p) { return p.resposta === 'nao_sei'; }) ? 'Quem está com "Não sei" pode atualizar a resposta' + (escHtml(ateQuando()) || ' depois') + '.' : '';
       }
-      pedirConfirmacao('<span class="rsvp-conf-tit">Confira sua resposta antes de enviar</span>' + resumoPrevia + (aviso ? '<span class="rsvp-conf-aviso">' + aviso + '</span>' : ''));
+      // portaria: diz o que vai junto, sem mostrar o CPF
+      let notaPortaria = '';
+      if (portariaOn && sim.length) {
+        notaPortaria = '<span class="rsvp-conf-portaria">Para a portaria: nome completo e CPF de ' + (sim.length === 1 ? escHtml(sim[0].chamar || sim[0].nome) : sim.length + ' pessoas') +
+          (veiculoOn ? (carro.vai ? '; carro ' + escHtml(P.formatarPlaca(carro.placa)) + ' (' + escHtml(P.limparModelo(carro.modelo)) + ')' : '; sem carro') : '') + '.</span>';
+      }
+      pedirConfirmacao('<span class="rsvp-conf-tit">Confira sua resposta antes de enviar</span>' + resumoPrevia + notaPortaria + (aviso ? '<span class="rsvp-conf-aviso">' + aviso + '</span>' : ''));
     });
     $('rsvpNinguemVoltar').addEventListener('click', function () { esconderAviso(); const p = lista.querySelector('input'); if (p) p.focus(); });
     $('rsvpNinguemEnviar').addEventListener('click', function () { if (validarCampos(true)) enviar(); });

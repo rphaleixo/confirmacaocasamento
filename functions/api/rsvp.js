@@ -2,6 +2,7 @@
 // O código pode ser de um grupo (todos respondem juntos) ou individual (só aquela pessoa responde).
 // Cada pessoa responde "sim", "não sei" ou "não", e pode mudar de ideia até o fim do prazo do evento.
 import { jsonResponse, recalcularStatusGrupo, gravarResposta, nomeParaChamar } from '../_lib.js';
+import PORTARIA from '../../portaria.js'; // regra única dos dados para a portaria (a mesma que o convite usa)
 
 const RESPOSTAS = ['sim', 'nao_sei', 'nao'];
 
@@ -16,6 +17,13 @@ async function resolverCodigo(db, codigo) {
 }
 
 // O prazo é o do evento (Capa › Data e prazo). Sem prazo definido, a resposta fica sempre aberta.
+// Configuração da portaria do evento: { ativa, veiculo }
+async function configPortaria(db, eventoId) {
+  const { results } = await db.prepare("SELECT chave, valor FROM conteudo WHERE evento_id = ? AND chave IN ('rsvp.portaria', 'rsvp.portaria_veiculo')").bind(eventoId).all();
+  const c = Object.fromEntries(results.map((r) => [r.chave, r.valor]));
+  return { ativa: PORTARIA.ativa(c), veiculo: PORTARIA.perguntaVeiculo(c) };
+}
+
 async function prazoEncerrado(db, eventoId) {
   const row = await db.prepare("SELECT valor FROM conteudo WHERE evento_id = ? AND chave = 'hero.prazo_iso'").bind(eventoId).first();
   const limite = row && row.valor ? new Date(row.valor).getTime() : NaN;
@@ -51,11 +59,17 @@ export async function onRequestGet({ request, env }) {
   const adultosNoGrupo = todos.filter((r) => r.tipo !== 'crianca').length;
   const outrosAdultosSim = todos.filter((r) => r.tipo !== 'crianca' && r.resposta === 'sim' && !results.some((x) => x.id === r.id)).length;
   const prazo = await prazoEncerrado(db, grupo.evento_id);
+  const portaria = await configPortaria(db, grupo.evento_id);
+  // carro já informado (de quem respondeu por este link): vale para preencher o formulário de novo
+  const comCarro = results.find((r) => r.veiculo);
 
   return jsonResponse({
     escopo: individual ? 'individual' : 'grupo',
     grupo: grupo.nome_grupo,
-    convidados: results.map((r) => ({ id: r.id, nome: r.nome, tipo: r.tipo, resposta: r.resposta || null, chamar: nomeParaChamar(r) })),
+    // dados da portaria: o CPF nunca sai inteiro (quem tem o link vê só o meio); o nome do documento e o carro voltam para conferir
+    convidados: results.map((r) => Object.assign({ id: r.id, nome: r.nome, tipo: r.tipo, resposta: r.resposta || null, chamar: nomeParaChamar(r) },
+      portaria.ativa ? { nomeDocumento: r.nome_documento || '', temCpf: !!r.cpf, cpfMascarado: PORTARIA.mascararCpf(r.cpf) } : {})),
+    portaria: portaria.ativa ? { veiculo: portaria.veiculo, carro: comCarro ? { vai: comCarro.veiculo === 'carro', placa: comCarro.veiculo_placa || '', modelo: comCarro.veiculo_modelo || '' } : null } : null,
     adultosNoGrupo,
     outrosAdultosSim,
     respondeu: results.some((r) => !!r.resposta),
@@ -87,7 +101,7 @@ export async function onRequestPost({ request, env }) {
   // quem pode ser alterado por este código: o grupo inteiro ou só a pessoa do link individual
   const { results: doGrupo } = individual
     ? { results: [individual] }
-    : await db.prepare('SELECT id, nome FROM convidados WHERE codigo_grupo = ?').bind(grupo.codigo).all();
+    : await db.prepare('SELECT id, nome, tipo, cpf FROM convidados WHERE codigo_grupo = ?').bind(grupo.codigo).all();
   const permitidos = new Map(doGrupo.map((c) => [c.id, c]));
 
   // formato atual: respostas [{ id, resposta }]; o formato antigo (convidados [{ nome, confirmado }]) ainda é entendido
@@ -99,9 +113,38 @@ export async function onRequestPost({ request, env }) {
   const validas = respostas.filter((r) => permitidos.has(Number(r.id)) && RESPOSTAS.includes(r.resposta));
   if (!validas.length) return jsonResponse({ erro: 'Escolha uma resposta para cada pessoa.' });
 
+  // Portaria: quem vai informa nome completo e CPF (adulto); o carro vale para todos que vão por este link. Quem não vai (ou não
+  // sabe) tem esses dados apagados. Um CPF em branco mantém o que já estava guardado (o formulário só mostra o CPF mascarado).
+  const dadosPortaria = [];
+  const portaria = await configPortaria(db, grupo.evento_id);
+  if (portaria.ativa) {
+    const vao = validas.filter((r) => r.resposta === 'sim');
+    let carro = null;
+    if (portaria.veiculo && vao.length) {
+      const v = payload.veiculo || {};
+      carro = { vai: v.vai === true ? true : v.vai === false ? false : undefined, placa: PORTARIA.normalizarPlaca(v.placa), modelo: PORTARIA.limparModelo(v.modelo) };
+      const problema = PORTARIA.problemaVeiculo(carro);
+      if (problema) return jsonResponse({ erro: problema });
+    }
+    for (const r of validas) {
+      const atual = permitidos.get(Number(r.id));
+      if (r.resposta !== 'sim') {
+        dadosPortaria.push(db.prepare('UPDATE convidados SET nome_documento = NULL, cpf = NULL, veiculo = NULL, veiculo_placa = NULL, veiculo_modelo = NULL WHERE id = ?').bind(Number(r.id)));
+        continue;
+      }
+      const pessoa = { nome: atual.nome, tipo: atual.tipo, nomeDocumento: PORTARIA.limparNome(r.nomeDocumento), cpf: PORTARIA.digitos(r.cpf), temCpf: !!atual.cpf };
+      const problema = PORTARIA.problemaPessoa(pessoa);
+      if (problema) return jsonResponse({ erro: problema });
+      const cpf = pessoa.cpf || atual.cpf || null;
+      dadosPortaria.push(db.prepare('UPDATE convidados SET nome_documento = ?, cpf = ?, veiculo = ?, veiculo_placa = ?, veiculo_modelo = ? WHERE id = ?')
+        .bind(pessoa.nomeDocumento, cpf, carro ? (carro.vai ? 'carro' : 'sem') : null, carro && carro.vai ? carro.placa : null, carro && carro.vai ? carro.modelo : null, Number(r.id)));
+    }
+  }
+
   // tudo numa só gravação: ou o grupo inteiro é atualizado ou nada muda (nenhuma pessoa fica com a resposta nova e outra com a antiga)
   await db.batch([
     ...validas.map((r) => gravarResposta(db, r.id, r.resposta)),
+    ...dadosPortaria,
     db.prepare('UPDATE grupos SET responsavel = ?, contato_responsavel = ?, data_confirmacao = ? WHERE codigo = ?')
       .bind(payload.responsavel || '', payload.contatoResponsavel || '', new Date().toISOString(), grupo.codigo),
   ]);

@@ -13,6 +13,7 @@ export async function onRequestGet({ request, env }) {
   const { results: convidados } = await db
     .prepare(
       `SELECT c.id, c.nome, c.telefone, c.confirmado, c.tipo, c.resposta, c.como_chamar AS comoChamar, c.tratamento, c.codigo_individual AS codigoIndividual, c.aberto_em AS abertoEm, c.codigo_grupo AS codigoGrupo,
+              c.nome_documento AS nomeDocumento, c.cpf, c.veiculo, c.veiculo_placa AS veiculoPlaca, c.veiculo_modelo AS veiculoModelo,
               g.nome_grupo AS grupo, g.status_abertura AS statusAbertura, g.data_abertura AS dataAbertura,
               g.status_confirmacao AS statusConfirmacao, g.data_confirmacao AS dataConfirmacao,
               g.responsavel AS responsavel, g.contato_responsavel AS contatoResponsavel
@@ -69,6 +70,12 @@ export async function onRequestGet({ request, env }) {
       dataConfirmacao: c.dataConfirmacao,
       responsavel: c.responsavel,
       contatoResponsavel: c.contatoResponsavel,
+      // dados para a portaria: só o anfitrião vê (esta rota exige o login do painel)
+      nomeDocumento: c.nomeDocumento || '',
+      cpf: c.cpf || '',
+      veiculo: c.veiculo || '',
+      veiculoPlaca: c.veiculoPlaca || '',
+      veiculoModelo: c.veiculoModelo || '',
     })),
   });
 }

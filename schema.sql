@@ -44,7 +44,13 @@ CREATE TABLE convidados (
   como_chamar TEXT,         -- como a pessoa prefere ser chamada (opcional)
   tratamento TEXT,          -- pronome de tratamento que antecede o nome (Sr., Sra., Tio...)
   codigo_individual TEXT,   -- código do link individual (opcional, criado sob demanda)
-  aberto_em TEXT            -- quando a pessoa abriu o convite pelo link individual
+  aberto_em TEXT,           -- quando a pessoa abriu o convite pelo link individual
+  -- dados para a portaria (só quando o evento pede; só de quem vai): nome como no documento, CPF (11 dígitos) e o carro
+  nome_documento TEXT,
+  cpf TEXT,
+  veiculo TEXT,             -- 'carro' | 'sem' | NULL (não perguntado)
+  veiculo_placa TEXT,
+  veiculo_modelo TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_convidados_codigo_ind ON convidados(codigo_individual) WHERE codigo_individual IS NOT NULL;
 
