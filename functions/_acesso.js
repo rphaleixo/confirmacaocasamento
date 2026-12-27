@@ -38,7 +38,8 @@ export function esconderQuemEscolheu(conteudo) {
 
 // conteudo: objeto chave/valor do evento. Devolve true se a pessoa pode ver tudo.
 export async function acessoCompleto(request, env, evento, conteudo) {
-  if (conteudo && conteudo['rsvp.modo'] === 'aberto') return true;
+  // evento aberto (não pede confirmação) e link único (todos confirmam pelo mesmo link): o convite inteiro vale para quem tem o endereço
+  if (conteudo && (conteudo['rsvp.modo'] === 'aberto' || conteudo['rsvp.modo'] === 'link_unico')) return true;
   const url = new URL(request.url);
   if (await codigoValido(env.DB, evento.id, url.searchParams.get('c'))) return true;
   const tk = (url.searchParams.get('rascunho') || '').trim();

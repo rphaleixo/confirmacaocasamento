@@ -3538,26 +3538,35 @@
   // ---- Dados para a portaria (regra em /portaria.js) ----
   function portariaAtiva() { return window.PORTARIA.ativa(conteudoPainel || ctDados || {}); }
   // o que falta de uma pessoa que vai: '' quando está tudo certo
+  // CPFs que aparecem em mais de uma pessoa que vai (ex.: alguém confirmou duas vezes pelo link único)
+  let cpfsRepetidos = new Set();
+  function calcularCpfsRepetidos() {
+    const vistos = new Map();
+    todasPessoas().forEach(({ c }) => { if (c.resposta === 'sim' && c.cpf) vistos.set(c.cpf, (vistos.get(c.cpf) || 0) + 1); });
+    cpfsRepetidos = new Set(Array.from(vistos).filter(([, n]) => n > 1).map(([cpf]) => cpf));
+  }
   function faltaPortaria(c) {
-    const falta = [];
+    const falta = [], repetido = !!(c.cpf && cpfsRepetidos.has(c.cpf));
     if (!window.PORTARIA.nomeCompletoValido(c.nomeDocumento)) falta.push('nome completo');
     if (!c.cpf && c.tipo !== 'crianca') falta.push('CPF');
     if (window.PORTARIA.perguntaVeiculo(conteudoPainel || ctDados || {}) && !c.veiculo) falta.push('carro');
-    return falta.length ? 'falta ' + falta.join(', ') : '';
+    return [falta.length ? 'falta ' + falta.join(', ') : '', repetido ? 'CPF repetido em outra pessoa' : ''].filter(Boolean).join('; ');
   }
   function desenharResumoPortaria() {
     const btn = document.getElementById('rs-portaria'), box = document.getElementById('rs-portaria-resumo');
     const ativa = portariaAtiva();
     btn.hidden = !ativa; box.hidden = !ativa;
     if (!ativa || !ultimoPainelDados) return;
+    calcularCpfsRepetidos();
     const vao = todasPessoas().filter(({ c }) => c.resposta === 'sim');
     const incompletos = vao.filter(({ c }) => faltaPortaria(c)).length;
     box.textContent = vao.length
-      ? 'Lista da portaria: ' + plural(vao.length, 'pessoa confirmada', 'pessoas confirmadas') + (incompletos ? ', ' + plural(incompletos, 'ainda com dado faltando', 'ainda com dados faltando') + ' (veja "Portaria" embaixo de cada nome).' : ', todas com os dados completos.')
+      ? 'Lista da portaria: ' + plural(vao.length, 'pessoa confirmada', 'pessoas confirmadas') + (incompletos ? ', ' + plural(incompletos, 'com algo a resolver', 'com algo a resolver') + ' (veja "Portaria" embaixo de cada nome).' : ', todas com os dados completos.')
       : 'Lista da portaria: ninguém confirmou ainda. Quem confirmar informa o nome completo, o CPF e o carro.';
   }
   function baixarListaPortaria() {
     const P = window.PORTARIA, escapar = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    calcularCpfsRepetidos();
     const linhas = [['Nome completo (documento)', 'CPF', 'Adulto ou criança', 'Grupo', 'Vai de carro', 'Placa', 'Modelo do carro', 'Nome no convite', 'Falta'].map(escapar).join(',')];
     todasPessoas().filter(({ c }) => c.resposta === 'sim')
       .sort((a, b) => (a.c.nomeDocumento || a.c.nome).localeCompare(b.c.nomeDocumento || b.c.nome, 'pt-BR'))
@@ -4566,7 +4575,7 @@
       ...[1,2,3,4,5,6].map((n) => ({ chave: `galeria.foto${n}_url`, label: `Foto ${n}`, tipo: 'foto', aspecto: 1, dica: n === 1 ? 'Tamanho ideal: 1200×1200px (quadrada). Espaços sem foto não aparecem no site.' : '' })),
     ]},
     { titulo: 'Confirmação de presença', ancora: 'rsvp', campos: [
-      { chave: 'rsvp.modo', label: 'Como os convidados entram?', tipo: 'select', padrao: 'codigo', opcoes: [{ valor: 'codigo', label: 'Só com o link pessoal (cada grupo confirma presença)' }, { valor: 'aberto', label: 'Evento aberto: não precisa confirmar, vale o link para todos' }], dica: 'No modo com link pessoal, quem abre o site sem o link do convite NÃO vê data, horário, local nem presentes. No evento aberto, o site mostra tudo para qualquer pessoa e some a confirmação de presença.' },
+      { chave: 'rsvp.modo', label: 'Como os convidados entram?', tipo: 'select', padrao: 'codigo', opcoes: [{ valor: 'codigo', label: 'Só com o link pessoal (cada grupo confirma presença)' }, { valor: 'link_unico', label: 'Link único: todos confirmam pelo mesmo link' }, { valor: 'aberto', label: 'Evento aberto: não precisa confirmar, vale o link para todos' }], dica: 'Link pessoal: você cadastra os grupos e manda um link para cada um; quem abre o site sem esse link NÃO vê data, horário, local nem presentes. Link único: você manda o mesmo endereço para todo mundo; cada pessoa escreve quem vai e confirma, e cada resposta vira um grupo em Convidados › Respostas (o site mostra tudo para quem tem o endereço). Evento aberto: o site mostra tudo para qualquer pessoa e some a confirmação de presença.' },
       { chave: 'rsvp.mostrar_grupo', tipo: 'liga', label: 'Mostrar o nome do grupo na confirmação', sub: 'Com o link pessoal, o convidado vê o nome do grupo (ex.: Família Prado) acima da lista de pessoas. Desligado, só a lista de pessoas aparece.' },
       { chave: '__sep_portaria__', tipo: 'separador', label: 'Entrada controlada (lista na portaria)' },
       { chave: 'rsvp.portaria', tipo: 'liga', padrao: '0', label: 'Pedir dados para a portaria', sub: 'Para festas em quartel, condomínio ou clube com lista na entrada. Quem confirma presença informa o nome completo (como está no documento) e o CPF de cada pessoa que vai. O CPF é obrigatório para adultos e opcional para crianças. Você baixa a lista pronta em Convidados › Respostas, no botão "Lista da portaria".' },

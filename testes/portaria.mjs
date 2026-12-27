@@ -19,7 +19,7 @@ async function api(metodo, caminho, corpo, slug, auth = true) {
   return Object.assign(Array.isArray(j) ? [] : {}, j, { _http: r.status, _bruto: texto });
 }
 const sufixo = Math.random().toString(36).slice(2, 7);
-const CPF_A = '52998224725', CPF_B = '11144477735';
+const CPF_A = '52998224725', CPF_B = '11144477735', CPF_C = '12345678909', CPF_D = '98765432100';
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 try {
@@ -107,8 +107,8 @@ try {
   verificar('K13 sem CPF e sem dizer do carro, o convite avisa em cada campo e não envia nada', { posts: 0, erroCpf: true, erroCarro: true, conferencia: false },
     { posts, erroCpf: await page.locator('[id^="rsvpDocCpf-"][id$="-erro"]:visible').count() === 2, erroCarro: await page.isVisible('#rsvpCarroErro'), conferencia: await page.isVisible('#rsvpNinguem') });
   const cpfs = page.locator('input[id^="rsvpDocCpf-"]');
-  await cpfs.nth(0).fill('52998224725'); await cpfs.nth(1).fill('11144477735');
-  verificar('K13b o CPF é formatado enquanto digita', '529.982.247-25', await cpfs.nth(0).inputValue());
+  await cpfs.nth(0).fill(CPF_C); await cpfs.nth(1).fill(CPF_D); // CPFs diferentes dos de Ana e Beto: o painel avisa CPF repetido
+  verificar('K13b o CPF é formatado enquanto digita', '123.456.789-09', await cpfs.nth(0).inputValue());
   await page.check('input[name="rsvp-carro"][value="sim"]'); await page.fill('#rsvpPlaca', 'abc1d23'); await page.fill('#rsvpModelo', 'Kwid prata');
   await page.click('#rsvpSubmitBtn'); await page.waitForTimeout(600);
   verificar('K14 a conferência diz o que vai para a portaria, sem mostrar o CPF', { conferencia: true, nota: true, semCpf: true },
@@ -117,12 +117,12 @@ try {
   verificar('K15 enviado: a tela de sucesso confirma os dados da portaria', { posts: 1, sucesso: true, linha: true },
     { posts, sucesso: await page.isVisible('#rsvpSucesso'), linha: /Para a portaria: nome completo e CPF recebidos; carro ABC1D23/.test(await page.textContent('#rsvpPortariaOk')) });
   const pDora = (await painel()).find((c) => c.nome === 'Dora Lima');
-  verificar('K15b o que foi digitado chegou ao painel', { cpf: CPF_A, placa: 'ABC1D23', modelo: 'Kwid prata' }, { cpf: pDora.cpf, placa: pDora.veiculoPlaca, modelo: pDora.veiculoModelo });
+  verificar('K15b o que foi digitado chegou ao painel', { cpf: CPF_C, placa: 'ABC1D23', modelo: 'Kwid prata' }, { cpf: pDora.cpf, placa: pDora.veiculoPlaca, modelo: pDora.veiculoModelo });
   // abrir de novo: o resumo aparece; "Alterar" mostra o CPF mascarado como já informado
   await page.reload(); await page.waitForTimeout(2500);
   await page.click('#rsvpAlterar'); await page.waitForTimeout(500);
   verificar('K16 ao alterar a resposta, o CPF aparece só como "já informado", mascarado', { vazio: '', dica: true },
-    { vazio: await cpfs.nth(0).inputValue(), dica: /Já informado: •••\.982\.247-••/.test(await cpfs.nth(0).getAttribute('placeholder')) });
+    { vazio: await cpfs.nth(0).inputValue(), dica: /Já informado: •••\.456\.789-••/.test(await cpfs.nth(0).getAttribute('placeholder')) });
   const lateral = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   verificar('K16b o formulário cabe em 390 px sem rolagem lateral', false, lateral);
 
@@ -138,7 +138,7 @@ try {
   const [baixado] = await Promise.all([pa.waitForEvent('download'), pa.click('#rs-portaria')]);
   const csv = await (await import('node:fs')).promises.readFile(await baixado.path(), 'utf8');
   verificar('K18 a lista da portaria tem só quem vai, com nome do documento, CPF formatado e carro', { cabecalho: true, ana: true, dora: true, semEnzoDuplicado: true, semNaoVai: true },
-    { cabecalho: csv.includes('Nome completo (documento)'), ana: csv.includes('"Ana Maria Souza","529.982.247-25"'), dora: /"Dora Lima","529\.982\.247-25".*"sim","ABC1D23","Kwid prata"/.test(csv), semEnzoDuplicado: (csv.match(/Enzo Lima/g) || []).length === 2, semNaoVai: !csv.includes('Roberto Lima') });
+    { cabecalho: csv.includes('Nome completo (documento)'), ana: csv.includes('"Ana Maria Souza","529.982.247-25"'), dora: /"Dora Lima","123\.456\.789-09".*"sim","ABC1D23","Kwid prata"/.test(csv), semEnzoDuplicado: (csv.match(/Enzo Lima/g) || []).length === 2, semNaoVai: !csv.includes('Roberto Lima') });
   await adm.close(); await ctx.close();
   if (erros.length) resultados.push({ cenario: 'K19 erros de página', esperado: [], obtido: erros.slice(0, 3), ok: false });
 } catch (e) {
